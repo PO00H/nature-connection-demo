@@ -1,0 +1,20 @@
+# macOS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.tmp
+
+# Dependencies & local tool metadata
+node_modules/
+.openai/
+
+# Local preview screenshots
+demo/preview-*.jpg
+
+# Keep private mentor notes, alignment exports, and third-party art assets local by default
+# (Comment these out only if you intentionally push to a Private repository)
+pre-demo-research/
+context-alignment-board.html
+context-alignment-export.json

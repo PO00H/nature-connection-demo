@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HeartCast 蓝牙心率测试</title>
+  <style>
+    :root {
+      --bg: #0f1110;
+      --panel: #181b19;
+      --line: #323833;
+      --text: #f2efe7;
+      --muted: #9da39a;
+      --accent: #e8c284;
+      --ok: #78c28b;
+      --warn: #e07b67;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #19201c 0%, var(--bg) 70%);
+      color: var(--text);
+      font-family: "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    main {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+      text-align: center;
+    }
+    .bpm-wrap {
+      position: relative;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .pulse-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--muted);
+      align-self: center;
+      transition: background-color 0.25s ease;
+    }
+    .pulse-dot.active {
+      background: var(--accent);
+      box-shadow: 0 0 18px rgba(232, 194, 132, 0.75);
+    }
+    .pulse-dot.beat {
+      animation: beat 0.45s ease-out;
+    }
+    @keyframes beat {
+      0% { transform: scale(1.7); box-shadow: 0 0 28px rgba(232, 194, 132, 0.95); }
+      100% { transform: scale(1); box-shadow: 0 0 12px rgba(232, 194, 132, 0.45); }
+    }
+    .bpm {
+      font-size: clamp(72px, 14vw, 124px);
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+    .unit {
+      font-size: 20px;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    button {
+      min-width: 220px;
+      height: 52px;
+      padding: 0 28px;
+      border: 1px solid var(--accent);
+      background: rgba(232, 194, 132, 0.08);
+      color: var(--accent);
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+    button:hover {
+      background: var(--accent);
+      color: var(--bg);
+    }
+    button.secondary {
+      min-width: auto;
+      height: 52px;
+      padding: 0 18px;
+      border-color: var(--line);
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 14px;
+    }
+    button.secondary:hover {
+      border-color: var(--muted);
+      background: #232824;
+      color: var(--text);
+    }
+    button[data-state="connected"] {
+      border-color: var(--line);
+      background: var(--panel);
+      color: var(--text);
+    }
+    button[data-state="connected"]:hover {
+      border-color: var(--warn);
+      color: var(--warn);
+      background: rgba(224, 123, 103, 0.08);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .status {
+      margin: 16px 0 24px;
+      min-height: 24px;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 560px;
+      line-height: 1.6;
+    }
+    .status[data-tone="ok"] { color: var(--ok); }
+    .status[data-tone="warn"] { color: var(--warn); }
+    .chart-panel {
+      width: min(920px, 100%);
+      border: 1px solid var(--line);
+      background: rgba(24, 27, 25, 0.9);
+      padding: 16px 18px 14px;
+      text-align: left;
+    }
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .chart-stats {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .chart-stats strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend i {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .legend .fresh { background: var(--accent); }
+    .legend .held { border: 1.5px solid var(--muted); background: transparent; }
+    .chart-shell {
+      display: flex;
+      align-items: stretch;
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+    }
+    .y-axis {
+      flex: 0 0 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 6px 28px 0;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+    .chart-scroll {
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line) transparent;
+    }
+    #hr-chart {
+      display: block;
+      height: 220px;
+    }
+    .chart-hint {
+      margin: 10px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="bpm-wrap" aria-live="polite">
+      <span id="dot" class="pulse-dot" aria-hidden="true"></span>
+      <span id="bpm" class="bpm">--</span>
+      <span class="unit">BPM</span>
+    </div>
+    <div class="actions">
+      <button id="connect-btn" type="button" data-state="idle">连接 HeartCast 蓝牙</button>
+      <button id="clear-btn" class="secondary" type="button">清空记录</button>
+    </div>
+    <p id="status" class="status">请使用 Chrome 或 Edge 打开本页（需通过 localhost 或 https）。</p>
+
+    <section class="chart-panel" aria-label="每秒心率记录折线图">
+      <div class="chart-header">
+        <div class="chart-stats">
+          <span>已记录 <strong id="stat-total">0</strong> 秒</span>
+          <span>收到新蓝牙包 <strong id="stat-fresh">0</strong> 秒</span>
+          <span>无新包沿用 <strong id="stat-held">0</strong> 秒</span>
+        </div>
+        <div class="legend">
+          <span><i class="fresh"></i>该秒有新数据</span>
+          <span><i class="held"></i>该秒无新包（沿用前值）</span>
+        </div>
+      </div>
+      <div class="chart-shell">
+        <div id="y-axis" class="y-axis" aria-hidden="true">
+          <span>140</span>
+          <span>110</span>
+          <span>80</span>
+          <span>50</span>
+        </div>
+        <div id="chart-scroll" class="chart-scroll">
+          <canvas id="hr-chart" width="800" height="220"></canvas>
+        </div>
+      </div>
+      <p class="chart-hint">
+        <span>横向滚动可回看历史每秒记录；停在最右侧时会自动跟随最新心率前进。</span>
+        <span id="latest-note">尚未开始记录</span>
+      </p>
+    </section>
+  </main>
+
+  <script>
+    'use strict';
+
+    const HEART_RATE_SERVICE = 'heart_rate'; // 0x180D
+    const HEART_RATE_CHAR = 'heart_rate_measurement'; // 0x2A37
+
+    const bpmEl = document.getElementById('bpm');
+    const dotEl = document.getElementById('dot');
+    const btnEl = document.getElementById('connect-btn');
+    const clearBtnEl = document.getElementById('clear-btn');
+    const statusEl = document.getElementById('status');
+    const statTotalEl = document.getElementById('stat-total');
+    const statFreshEl = document.getElementById('stat-fresh');
+    const statHeldEl = document.getElementById('stat-held');
+    const latestNoteEl = document.getElementById('latest-note');
+    const yAxisEl = document.getElementById('y-axis');
+    const chartScrollEl = document.getElementById('chart-scroll');
+    const canvas = document.getElementById('hr-chart');
+    const ctx = canvas.getContext('2d');
+
+    let device = null;
+    let characteristic = null;
+    let recordTimer = null;
+    let latestBpm = null;
+    let packetArrivedInSecond = false;
+    let packetCountInSecond = 0;
+    const records = [];
+
+    const PX_PER_SEC = 32;
+    const PAD_TOP = 18;
+    const PAD_BOTTOM = 30;
+    const PAD_LEFT = 18;
+    const PAD_RIGHT = 28;
+
+    function setStatus(message, tone = 'muted') {
+      statusEl.textContent = message;
+      statusEl.dataset.tone = tone;
+    }
+
+    function setButton(state, label, disabled = false) {
+      btnEl.dataset.state = state;
+      btnEl.textContent = label;
+      btnEl.disabled = disabled;
+    }
+
+    function parseHeartRate(dataView) {
+      const flags = dataView.getUint8(0);
+      const is16Bit = (flags & 0x01) !== 0;
+      return is16Bit ? dataView.getUint16(1, true) : dataView.getUint8(1);
+    }
+
+    function triggerBeatVisual() {
+      dotEl.classList.add('active');
+      dotEl.classList.remove('beat');
+      void dotEl.offsetWidth;
+      dotEl.classList.add('beat');
+    }
+
+    function getYBounds() {
+      const valid = records.map(r => r.bpm).filter(v => typeof v === 'number');
+      if (!valid.length) return { min: 50, max: 140 };
+      const minVal = Math.min(...valid);
+      const maxVal = Math.max(...valid);
+      const min = Math.max(30, Math.floor((minVal - 10) / 10) * 10);
+      const max = Math.min(220, Math.ceil((maxVal + 10) / 10) * 10);
+      return max - min < 30 ? { min: Math.max(30, min - 15), max: Math.min(220, max + 15) } : { min, max };
+    }
+
+    function renderChart(autoFollow = true) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const viewWidth = Math.max(chartScrollEl.clientWidth || 720, 320);
+      const contentWidth = Math.max(viewWidth, PAD_LEFT + PAD_RIGHT + Math.max(records.length - 1, 1) * PX_PER_SEC);
+      const cssHeight = 220;
+
+      const wasNearRight = chartScrollEl.scrollWidth - (chartScrollEl.scrollLeft + chartScrollEl.clientWidth) < 40;
+
+      canvas.style.width = contentWidth + 'px';
+      canvas.style.height = cssHeight + 'px';
+      canvas.width = Math.round(contentWidth * dpr);
+      canvas.height = Math.round(cssHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const { min, max } = getYBounds();
+      const ticks = [max, Math.round(max - (max - min) / 3), Math.round(max - (2 * (max - min)) / 3), min];
+      yAxisEl.innerHTML = ticks.map(v => `<span>${v}</span>`).join('');
+
+      ctx.clearRect(0, 0, contentWidth, cssHeight);
+
+      const plotH = cssHeight - PAD_TOP - PAD_BOTTOM;
+      const yFor = bpm => PAD_TOP + ((max - bpm) / (max - min)) * plotH;
+      const xFor = idx => PAD_LEFT + idx * PX_PER_SEC;
+
+      // Horizontal grid lines
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 1;
+      for (const tick of ticks) {
+        const y = Math.round(yFor(tick)) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(contentWidth, y);
+        ctx.stroke();
+      }
+
+      if (!records.length) {
+        ctx.fillStyle = '#9da39a';
+        ctx.font = '13px "Avenir Next", "PingFang SC", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('连接蓝牙后，这里会每秒记录 1 个心率点并持续向前绘制。', PAD_LEFT, cssHeight / 2);
+        return;
+      }
+
+      // Line path across valid BPM points
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < records.length; i++) {
+        const r = records[i];
+        if (typeof r.bpm !== 'number') {
+          started = false;
+          continue;
+        }
+        const x = xFor(i);
+        const y = yFor(r.bpm);
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.strokeStyle = '#e8c284';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Points, BPM labels, and time labels
+      ctx.font = '11px "Avenir Next", "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      for (let i = 0; i < records.length; i++) {
+        const r = records[i];
+        const x = xFor(i);
+
+        if (i === 0 || i === records.length - 1 || i % 5 === 0) {
+          ctx.fillStyle = '#9da39a';
+          ctx.fillText(r.timeStr, x, cssHeight - 8);
+        }
+
+        if (typeof r.bpm !== 'number') continue;
+        const y = yFor(r.bpm);
+
+        ctx.beginPath();
+        ctx.arc(x, y, r.fresh ? 3.8 : 3.2, 0, Math.PI * 2);
+        if (r.fresh) {
+          ctx.fillStyle = '#e8c284';
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#181b19';
+          ctx.fill();
+          ctx.strokeStyle = '#9da39a';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        if (r.fresh || i === records.length - 1) {
+          ctx.fillStyle = r.fresh ? '#f2efe7' : '#9da39a';
+          ctx.fillText(String(r.bpm), x, Math.max(12, y - 9));
+        }
+      }
+
+      if (autoFollow && wasNearRight) {
+        chartScrollEl.scrollLeft = chartScrollEl.scrollWidth;
+      }
+    }
+
+    function updateStats() {
+      const total = records.length;
+      const fresh = records.filter(r => r.fresh).length;
+      const held = records.filter(r => !r.fresh && typeof r.bpm === 'number').length;
+      statTotalEl.textContent = String(total);
+      statFreshEl.textContent = String(fresh);
+      statHeldEl.textContent = String(held);
+      if (total > 0) {
+        const last = records[total - 1];
+        latestNoteEl.textContent = `第 ${last.sec} 秒 · ${last.timeStr} · ${last.bpm ?? '--'} BPM（${last.fresh ? `新包 ${last.packets} 次` : '该秒无新包'}）`;
+      } else {
+        latestNoteEl.textContent = '尚未开始记录';
+      }
+    }
+
+    function recordSecondSample() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('zh-CN', { hour12: false });
+      records.push({
+        sec: records.length + 1,
+        timeStr,
+        bpm: latestBpm,
+        fresh: packetArrivedInSecond,
+        packets: packetCountInSecond
+      });
+      packetArrivedInSecond = false;
+      packetCountInSecond = 0;
+      updateStats();
+      renderChart(true);
+    }
+
+    function startPerSecondLogging() {
+      stopPerSecondLogging();
+      recordTimer = window.setInterval(recordSecondSample, 1000);
+    }
+
+    function stopPerSecondLogging() {
+      if (recordTimer !== null) {
+        window.clearInterval(recordTimer);
+        recordTimer = null;
+      }
+    }
+
+    function handleHeartRateChanged(event) {
+      const bpm = parseHeartRate(event.target.value);
+      latestBpm = bpm;
+      packetArrivedInSecond = true;
+      packetCountInSecond += 1;
+      bpmEl.textContent = String(bpm);
+      triggerBeatVisual();
+      const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      setStatus(`已连接 ${device?.name || '蓝牙心率设备'} · 最新更新 ${time}`, 'ok');
+    }
+
+    function handleDisconnected() {
+      stopPerSecondLogging();
+      if (characteristic) {
+        characteristic.removeEventListener('characteristicvaluechanged', handleHeartRateChanged);
+        characteristic = null;
+      }
+      dotEl.classList.remove('active', 'beat');
+      setButton('idle', '连接 HeartCast 蓝牙', false);
+      setStatus('蓝牙连接已断开（若手表/手机熄屏后断开，请检查常亮与会话设置）。', 'warn');
+    }
+
+    async function connect() {
+      if (!navigator.bluetooth) {
+        setStatus('当前浏览器不支持 Web Bluetooth，请改用 Chrome 或 Edge，并通过 http://127.0.0.1 或 https 访问。', 'warn');
+        return;
+      }
+
+      setButton('connecting', '正在搜索蓝牙设备...', true);
+      setStatus('请在浏览器弹窗中选择你的 HeartCast / 心率设备...');
+
+      try {
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [HEART_RATE_SERVICE] }]
+        });
+        device.addEventListener('gattserverdisconnected', handleDisconnected);
+
+        setStatus(`正在连接 ${device.name || '设备'}...`);
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(HEART_RATE_SERVICE);
+        characteristic = await service.getCharacteristic(HEART_RATE_CHAR);
+        characteristic.addEventListener('characteristicvaluechanged', handleHeartRateChanged);
+        await characteristic.startNotifications();
+
+        dotEl.classList.add('active');
+        setButton('connected', '断开连接', false);
+        packetArrivedInSecond = false;
+        packetCountInSecond = 0;
+        startPerSecondLogging();
+        setStatus(`已连接 ${device.name || '蓝牙心率设备'}，等待实时心率数据...`, 'ok');
+      } catch (err) {
+        if (err && err.name === 'NotFoundError') {
+          setStatus('已取消选择，或未扫描到广播心率服务（0x180D）的设备。');
+        } else {
+          setStatus(`连接失败：${err?.message || err}`, 'warn');
+        }
+        setButton('idle', '连接 HeartCast 蓝牙', false);
+      }
+    }
+
+    function disconnect() {
+      if (device && device.gatt.connected) {
+        device.gatt.disconnect();
+      } else {
+        handleDisconnected();
+      }
+    }
+
+    btnEl.addEventListener('click', () => {
+      if (btnEl.dataset.state === 'connected') {
+        disconnect();
+      } else {
+        connect();
+      }
+    });
+
+    clearBtnEl.addEventListener('click', () => {
+      records.length = 0;
+      updateStats();
+      renderChart(false);
+    });
+
+    window.addEventListener('resize', () => renderChart(false));
+
+    if (!window.isSecureContext) {
+      setStatus('当前不是安全上下文（请用本地 http://127.0.0.1 服务打开，不要直接双击 file://）。', 'warn');
+    }
+
+    updateStats();
+    renderChart(false);
+  </script>
+</body>
+</html>
