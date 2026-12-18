@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>湖畔 · 磨损对照</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1419;color:#dfe9e7;margin:0;font:14px/1.65 "Microsoft YaHei",sans-serif}article{width:min(96vw,1340px,calc((100vh - 220px)*1.786));margin:22px auto}header,nav,section,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header,footer{justify-content:space-between}h1{font-weight:500;font-size:21px;letter-spacing:.12em;margin:0}small,p,footer{color:#9cb1bb}button,a{font:inherit;color:#bad0da;background:none;border:1px solid #30434d;border-radius:6px;padding:6px 13px;cursor:pointer;text-decoration:none}button:hover,button[aria-pressed=true]{background:#b6ddd6;color:#122426}main{position:relative;aspect-ratio:2944/1648;margin:16px 0 12px;background:#141f26;overflow:hidden;cursor:ew-resize;touch-action:none;user-select:none}canvas{width:100%;height:100%;display:block}#line{position:absolute;top:0;height:100%;width:2px;background:#efffff;box-shadow:0 0 7px #000;pointer-events:none}#line:after{content:'‹　›';position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);border-radius:22px;width:42px;text-align:center;background:#e6f5f2;color:#122426;font-size:19px}b{position:absolute;top:12px;font-weight:400;padding:4px 10px;background:#081117ce;border-radius:4px}#left{left:12px}#right{right:12px}#split{flex:1;accent-color:#b6ddd6}footer{border-top:1px solid #273940;padding-top:12px}#diff[aria-pressed=true]{background:#f3c892} @media(max-width:950px),(max-height:610px){article{width:96vw}button,a{padding:5px 9px}}
+</style>
+<article><header><h1>湖畔 · 磨损对照　<small>V012</small></h1><nav><button>全景</button><button aria-pressed="true">巨树</button><button>左岸石</button><button>地裂</button></nav></header>
+<main><canvas width="1472" height="824"></canvas><b id="left">关闭磨损</b><b id="right">当前效果</b><div id="line"></div></main>
+<section><span>分界线</span><input id="split" type="range" min="0" max="100" value="50" aria-label="左右分界线"><button id="blink">按住看原图</button><button id="diff" aria-pressed="false">差异 ×12</button></section>
+<p id="note">正在载入同帧对照…</p>
+<footer><span>同机位、同光照、同一帧水面 · 隐藏人物　｜　差异图仅用于定位变化</span><a href="lake-v012.html?rev=bed2">回到交互场景</a></footer></article>
+<script type="module">
+const $=id=>document.getElementById(id), c=document.querySelector('canvas'),ctx=c.getContext('2d',{willReadFrequently:true}),main=document.querySelector('main'),slider=$('split');
+const views=[[0,0,2944,1648,'左侧关闭岸石替换和磨损贴图，右侧为当前 V012。拖动分界线，或按住看原图来回切换。'],[1112,338,736,412,'巨树 · 4 倍局部。观察树皮沟槽附近的明暗。贴图只影响表面，枝干外轮廓保持原样。'],[124,980,736,412,'左岸石 · 4 倍局部。这里只切换单块岸石的几何替换，两个画面均关闭贴图。下方也能看到倒影变化。'],[1070,1410,423,237,'地裂 · 约 7 倍局部。注意泥土表面的微小凹痕，原有裂缝的宽度保持不变。']];
+let view=1,heat=false,held=false,imgs;
+function paint(){
+ if(!imgs)return;
+ const [x,y,w,h,caption]=views[view],ratio=slider.value/100;
+ function draw(im){ctx.drawImage(im,x,y,w,h,0,0,c.width,c.height)}
+ draw(imgs[0]);const a=heat?ctx.getImageData(0,0,c.width,c.height):null;
+ if(!held){
+ ctx.save();if(!heat){ctx.beginPath();ctx.rect(c.width*ratio,0,c.width,c.height);ctx.clip()}
+ draw(imgs[view===2?1:2]);ctx.restore();
+ if(heat){const b=ctx.getImageData(0,0,c.width,c.height);
+ for(let i=0;i<b.data.length;i+=4){const d=Math.max(...[0,1,2].map(k=>Math.abs(a.data[i+k]-b.data[i+k])))*12;b.data[i]=d;b.data[i+1]=d;b.data[i+2]=d}
+ ctx.putImageData(b,0,0)}
+ }
+ $('line').style.left=slider.value+'%';$('line').hidden=$('right').hidden=held||heat;slider.disabled=heat;
+ $('left').textContent=held?'关闭磨损':heat?'亮度表示差异 ×12':'关闭磨损';
+ $('right').textContent=view===2?'仅开启岸石几何磨损':'当前效果';
+ $('note').textContent=caption;
+}
+const tabs=document.querySelectorAll('nav button');
+tabs.forEach((b,i)=>b.onclick=()=>{view=i;tabs.forEach(t=>t.setAttribute('aria-pressed',t===b));paint()});
+slider.oninput=paint;
+function move(e){if(heat)return;const box=main.getBoundingClientRect();slider.value=100*(e.clientX-box.left)/box.width;paint()}
+main.onpointerdown=e=>{main.setPointerCapture(e.pointerId);move(e)};
+main.onpointermove=e=>{if(main.hasPointerCapture(e.pointerId))move(e)};
+$('diff').onclick=()=>{heat=!heat;$('diff').setAttribute('aria-pressed',heat);paint()};
+const blink=$('blink');
+blink.onpointerdown=e=>{blink.setPointerCapture(e.pointerId);held=true;paint()};
+blink.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){held=true;paint()}};
+blink.onlostpointercapture=blink.onkeyup=blink.onblur=()=>{held=false;paint()};
+try{imgs=await Promise.all(['off','stone','on'].map(async key=>{const im=new Image();im.src='./资产/模型/v012/ocd-'+key+'.png';await im.decode();return im}));paint()}catch{$('note').textContent='读取失败，请从本地服务打开此页面。'}
+</script></html>

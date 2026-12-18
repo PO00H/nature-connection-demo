@@ -18,3 +18,23 @@ demo/preview-*.jpg
 pre-demo-research/
 context-alignment-board.html
 context-alignment-export.json
+
+# 本地参考、外采原件和测试记录
+/01_设计/参考图/*
+!/01_设计/参考图/.gitkeep
+/02_资产/外部素材/*/*
+!/02_资产/外部素材/*/.gitkeep
+/04_测试/体验观察/*
+!/04_测试/体验观察/.gitkeep
+*.blend1
+*.blend2
+# 本地制作母版、缓存、对照页和外采文件
+/03_Blender工程/场景总装/*.blend
+/03_Blender工程/烘焙_v*/
+/03_Blender工程/渲染对照/*
+!/03_Blender工程/渲染对照/.gitkeep
+/03_Blender工程/素材_v*/
+!/03_Blender工程/素材_v007/
+/03_Blender工程/素材_v007/*
+!/03_Blender工程/素材_v007/素材署名.txt
+__pycache__/

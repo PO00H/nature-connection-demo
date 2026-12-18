@@ -1,0 +1,10 @@
+import {planting} from '../demo/资产/模型/v018/planting.js';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const bytes=readFileSync(new URL('../demo/资产/模型/v012/bed.bin',import.meta.url));
+const data=planting(bytes);
+assert.deepEqual(data,planting(bytes));
+assert.ok(data.roots.length>0);
+const gap=Math.min(...data.blades.map(([x,y,z,h])=>z-h));
+assert.ok(gap>.028);
+console.log({roots:data.roots.length,blades:data.blades.length,minGap:gap});

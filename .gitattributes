@@ -1,0 +1,8 @@
+*.bin binary
+*.task binary
+*.wasm binary
+*.glb binary
+*.png binary
+*.jpg binary
+demo/??/??/v009/lib/** -text -whitespace
+demo/??/??/v010/vision/** -text -whitespace

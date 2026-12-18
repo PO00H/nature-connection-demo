@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>湖畔 · 岩岸对比</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1419;color:#dfe9e7;margin:0;font:14px/1.65 "Microsoft YaHei",sans-serif}article{width:min(96vw,1340px,calc((100vh - 220px)*1.786));margin:22px auto}header,nav,section,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header,footer{justify-content:space-between}h1{font-weight:500;font-size:21px;letter-spacing:.12em;margin:0}small,p,footer{color:#9cb1bb}button,a{font:inherit;color:#bad0da;background:none;border:1px solid #30434d;border-radius:6px;padding:6px 13px;cursor:pointer;text-decoration:none}button:hover,button[aria-pressed=true]{background:#b6ddd6;color:#122426}main{position:relative;aspect-ratio:2944/1648;margin:16px 0 12px;background:#141f26;overflow:hidden;cursor:ew-resize;touch-action:none;user-select:none}canvas{width:100%;height:100%;display:block}#line{position:absolute;top:0;height:100%;width:2px;background:#efffff;box-shadow:0 0 7px #000;pointer-events:none}#line:after{content:'‹　›';position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);border-radius:22px;width:42px;text-align:center;background:#e6f5f2;color:#122426;font-size:19px}b{position:absolute;top:12px;font-weight:400;padding:4px 10px;background:#081117ce;border-radius:4px}#left{left:12px}#right{right:12px}#split{flex:1;accent-color:#b6ddd6}footer{border-top:1px solid #273940;padding-top:12px}#diff[aria-pressed=true]{background:#f3c892} @media(max-width:950px),(max-height:610px){article{width:96vw}button,a{padding:5px 9px}}
+</style>
+<article><header><h1>湖畔 · 岩岸对比　<small>V013 / V014</small></h1><nav><button aria-pressed="true">全景</button><button >巨树</button><button>左岸石</button><button>地裂</button><button>右岸石</button></nav></header>
+<main><canvas width="1472" height="824"></canvas><b id="left">V013</b><b id="right">V014</b><div id="line"></div></main>
+<section><span>分界线</span><input id="split" type="range" min="0" max="100" value="50" aria-label="左右分界线"><button id="blink">按住看 V013</button><button id="diff" aria-pressed="false">差异 ×3</button></section>
+<p id="note">正在载入同帧对照…</p>
+<footer><span>同机位、同灯位、同一帧水面 · 净景 · 湖水透明度 68%　｜　差异图仅用于定位变化</span><a href="lake-v014.html">打开 V014 交互场景</a></footer></article>
+<script type="module">
+const $=id=>document.getElementById(id), c=document.querySelector('canvas'),ctx=c.getContext('2d',{willReadFrequently:true}),main=document.querySelector('main'),slider=$('split');
+const views=[[0,0,2944,1648,'向左拖动显示更多 V014，向右拖动显示更多 V013。按住看原图可快速切换。'],[1112,338,736,412,'巨树 · 看主干分叉、树皮纵沟和迎光处的轮廓。'],[124,848,736,412,'左岸 · 看岩块转折、细小缺口与贴水处的阴影。'],[845,1410,423,237,'地面 · 看前景裂缝下陷、土块边缘和细小阴影。'],[1840,822,736,412,'右岸 · 看迎光石面和石块间的遮蔽。']];
+let view=0,heat=false,held=false,imgs;
+function paint(){
+ if(!imgs)return;
+ const [x,y,w,h,caption]=views[view],ratio=slider.value/100;
+ function draw(im){ctx.drawImage(im,x,y,w,h,0,0,c.width,c.height)}
+ draw(imgs[0]);const a=heat?ctx.getImageData(0,0,c.width,c.height):null;
+ if(!held){
+ ctx.save();if(!heat){ctx.beginPath();ctx.rect(c.width*ratio,0,c.width,c.height);ctx.clip()}
+ draw(imgs[1]);ctx.restore();
+ if(heat){const b=ctx.getImageData(0,0,c.width,c.height);
+ for(let i=0;i<b.data.length;i+=4){const d=Math.max(...[0,1,2].map(k=>Math.abs(a.data[i+k]-b.data[i+k])))*3;b.data[i]=d;b.data[i+1]=d;b.data[i+2]=d}
+ ctx.putImageData(b,0,0)}
+ }
+ $('line').style.left=slider.value+'%';$('line').hidden=$('right').hidden=held||heat;slider.disabled=heat;
+ $('left').textContent=held?'V013':heat?'亮度表示差异 ×3':'V013';
+ $('right').textContent='V014';
+ $('note').textContent=caption;
+}
+const tabs=document.querySelectorAll('nav button');
+tabs.forEach((b,i)=>b.onclick=()=>{view=i;tabs.forEach(t=>t.setAttribute('aria-pressed',t===b));paint()});
+slider.oninput=paint;
+function move(e){if(heat)return;const box=main.getBoundingClientRect();slider.value=100*(e.clientX-box.left)/box.width;paint()}
+main.onpointerdown=e=>{main.setPointerCapture(e.pointerId);move(e)};
+main.onpointermove=e=>{if(main.hasPointerCapture(e.pointerId))move(e)};
+$('diff').onclick=()=>{heat=!heat;$('diff').setAttribute('aria-pressed',heat);paint()};
+const blink=$('blink');
+blink.onpointerdown=e=>{blink.setPointerCapture(e.pointerId);held=true;paint()};
+blink.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){held=true;paint()}};
+blink.onlostpointercapture=blink.onkeyup=blink.onblur=()=>{held=false;paint()};
+try{imgs=await Promise.all(['13','14'].map(async key=>{const im=new Image();im.src='./资产/模型/v014/frame-'+key+'.png';await im.decode();return im}));paint()}catch{$('note').textContent='读取失败，请从本地服务打开此页面。'}
+</script></html>

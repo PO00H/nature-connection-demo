@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>湖畔 · 枯寂　V008 / V009</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e1e5e4;background:#0c1115;font:14px/1.5 "Microsoft YaHei",sans-serif}article{margin:auto;width:min(96vw,calc((100vh - 151px)*1.7864),2200px);padding:16px 0}header,footer,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{margin-bottom:14px}h1{margin:0;font:500 22px/1.5 "Microsoft YaHei";letter-spacing:.1em}small,#status,footer{color:#9daab3;font-size:13px;font-variant-numeric:tabular-nums}nav{gap:2px;border:1px solid #334048;border-radius:8px;padding:3px}button{border:0;border-radius:5px;padding:7px 15px;color:#b3bfc6;background:transparent;font:inherit;cursor:pointer}button[aria-pressed=true]{color:#fbfcfa;background:#32444e}button:hover{color:white}
+main{position:relative;aspect-ratio:2944/1648;isolation:isolate;overflow:hidden;background:#131c24;--x:50%;user-select:none}canvas,img,input{position:absolute;inset:0;width:100%;height:100%;margin:0}img{clip-path:inset(0 calc(100% - var(--x)) 0 0)}b{font-size:12px;letter-spacing:.06em;background:#0b1015bc;border:1px solid #ffffff33;border-radius:4px;padding:5px 10px;position:absolute;top:14px;font-weight:500}#l{left:14px}#r{right:14px}i{position:absolute;top:0;bottom:0;left:var(--x);width:1px;background:#d5dedd;box-shadow:0 0 4px #0008}i:after{content:"‹　›";font:17px/38px Arial;text-align:center;position:absolute;top:50%;transform:translate(-50%,-50%);width:38px;border-radius:50%;border:1px solid #d5dedd;background:#16202bc9}input{opacity:0;cursor:ew-resize;z-index:5}main:focus-within{outline:1px solid #81b7cc}footer{margin-top:13px}#waiting{position:absolute;inset:0;background:#151e26;display:grid;place-items:center}.ready #waiting{display:none}body:not(.ready) nav,body:not(.ready) input{pointer-events:none;opacity:.3}a{color:inherit}output{color:#c6d4da} @media(max-width:850px),(max-height:510px){article{width:96vw}b{font-size:10px;padding:3px}button{padding:5px 8px}header{gap:6px}small{display:none}}
+</style>
+<article><header><h1>湖畔　/　枯寂</h1><small>24.6 mm　 ·　2944 × 1648　 ·　同机位</small><nav><button data-v="100">V008 原图</button><button data-v="50">滑动对比</button><button data-v="0">V009 网页</button></nav></header>
+<main><canvas aria-label="Three.js 场景"></canvas><img alt="Blender V008" src="资产/模型/v009/v008.png"><b id="l">V008　BLENDER</b><b id="r">V009　THREE.JS</b><i></i><input type="range" min="0" max="100" step=".1" value="50" aria-label="原图显示比例"><span id="waiting">正在加载湖畔模型…</span></main>
+<footer><span id="status">初始化 WebGL</span><output></output><span>拖动分界线　·　双击居中　·　<a href="资产/模型/v009/lake.glb" download>GLB</a></span></footer></article>
+<script type="importmap">{"imports":{"three":"./资产/模型/v009/lib/three.module.js"}}</script>
+<script>
+const $=s=>document.querySelector(s),bar=$('input'),btns=document.querySelectorAll('button');
+function set(x){
+ bar.value=x;x=+bar.value;$('main').style.setProperty('--x',x+'%');
+ $('#l').hidden=x<21;$('#r').hidden=x>79;$('i').hidden=x===0||x===100;
+ $('output').textContent='V008　'+Math.round(x)+'%　 /　 V009　'+(100-Math.round(x))+'%';
+ btns.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===(x===0||x===100?x:50)));
+}
+btns.forEach(b=>b.onclick=()=>set(b.dataset.v));bar.oninput=()=>set(bar.value);bar.ondblclick=()=>set(50);set(50);
+if(location.protocol==='file:')$('#waiting').textContent='请通过本地 HTTP 服务打开本页';
+</script><script type="module">import('./资产/模型/v009/lake.js?rev=2').catch(e=>{if(location.protocol!=='file:')document.getElementById('waiting').textContent='模块加载失败 · '+e.message})</script></html>
