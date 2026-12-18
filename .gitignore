@@ -38,3 +38,25 @@ context-alignment-export.json
 /03_Blender工程/素材_v007/*
 !/03_Blender工程/素材_v007/素材署名.txt
 __pycache__/
+
+# 只同步可继续编辑的最新总装与重建必需素材
+!/03_Blender工程/场景总装/湖畔_岩岸_v014.blend
+!/03_Blender工程/烘焙_v013/
+/03_Blender工程/烘焙_v013/*
+!/03_Blender工程/烘焙_v013/plates.exr
+!/03_Blender工程/素材_v006/
+/03_Blender工程/素材_v006/*
+!/03_Blender工程/素材_v006/Diffuse.jpg
+!/03_Blender工程/素材_v006/Displacement.jpg
+!/03_Blender工程/素材_v006/Rough.jpg
+!/03_Blender工程/素材_v007/写实草/
+!/03_Blender工程/素材_v007/蕨类/
+/03_Blender工程/素材_v007/写实草/**/*
+/03_Blender工程/素材_v007/蕨类/**/*
+!/03_Blender工程/素材_v007/写实草/source/
+!/03_Blender工程/素材_v007/写实草/source/Grass_For_Games.blend
+!/03_Blender工程/素材_v007/蕨类/textures/
+!/03_Blender工程/素材_v007/蕨类/textures/PM3D_ZSphere_1_TXTR.png
+!/03_Blender工程/素材_v007/蕨类/模型/
+!/03_Blender工程/素材_v007/蕨类/模型/fern bush/
+!/03_Blender工程/素材_v007/蕨类/模型/fern bush/Fern Bush .fbx

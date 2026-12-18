@@ -18,7 +18,24 @@
 - 手动演示可按住吸气、松开呼气。勾选“自动模拟”恢复循环。HeartCast 只提供 BPM。呼吸由演示输入驱动，真实呼吸采集留给 UE。
 - V016 在岸石旁加入草簇和枝芽，V017 让波光沿体表跨过腰线，V018 加入沉水草。用“粒子”和“水草”开关对照，拖动湖水透明度查看湖床。
 
-GitHub 保留网页运行资源、生成脚本和测试。Blender 总装、烘焙中间文件、外采原件和本地对照页单独保管。下方指向这些本机资料的路径仅适用于完整工作副本。
+### 换电脑继续制作 · Blender 4.5 LTS
+
+先安装 Git 和 Git LFS，在新电脑运行以下命令。
+
+```sh
+git lfs install
+git clone https://github.com/PO00H/nature-connection-demo.git
+cd nature-connection-demo
+git lfs pull
+git lfs fsck
+```
+
+直接打开 [湖畔_岩岸_v014.blend](03_Blender工程/场景总装/湖畔_岩岸_v014.blend)。这是 V018 网页对应的最新 Blender 总装。19 张图像已内嵌。渲染输出位于同仓库的 `03_Blender工程/渲染对照/`。V015–V018 的交互与动态植被在网页端继续编辑，运行 `python demo/启动湖畔_v018.py` 预览。
+
+- 已有旧克隆可在工作区干净时运行 `git lfs install`、`git pull --ff-only`、`git lfs pull`。若文件只有几百字节，先确认 LFS 下载成功。
+- 核对依赖可在仓库根目录运行 `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P 03_Blender工程/生成脚本/检查跨机资源.py`。如果 Blender 未加入 PATH，请用可执行文件完整路径。
+- LFS 同步总装、柳树皮三张图、含内嵌贴图的草模型、蕨类 FBX 与贴图、地裂采样 plates.exr。保留目录结构。详见[植被署名](03_Blender工程/素材_v007/素材署名.txt)和[柳树皮来源](https://polyhaven.com/a/bark_willow)。
+- 继续编辑或导出已有总装无需重跑建模脚本。只有从头重建时才依次生成 V007、V008、V014，总装脚本会写回同名文件，请用独立工作副本。下方早期 .blend、原始对照页及渲染图为本地归档，不随克隆分发。
 
 ### V015 一息之间 · 掌心版定稿
 

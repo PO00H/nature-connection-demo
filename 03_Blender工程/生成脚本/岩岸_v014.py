@@ -65,4 +65,5 @@ dz=factor*(.0012-.018*d**1.45-.005*wear(x*2,y*2,1)*d+.0011*np.sin(48*x+np.sin(65
 print('ground',len(a),dz.min(),dz.max(),(dz<-.004).sum(),flush=True)
 assert (dz<-.004).sum()>1000
 a[:,2]+=dz;m.vertices.foreach_set('co',a.ravel());m.update()
+s.render.filepath='//../渲染对照/湖畔_岩岸_v014.png'
 b.ops.wm.save_as_mainfile(filepath=os.path.abspath('03_Blender工程/场景总装/湖畔_岩岸_v014.blend'))

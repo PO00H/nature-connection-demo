@@ -4,5 +4,10 @@
 *.glb binary
 *.png binary
 *.jpg binary
-demo/??/??/v009/lib/** -text -whitespace
-demo/??/??/v010/vision/** -text -whitespace
+demo/资产/模型/v009/lib/** -text -whitespace
+demo/资产/模型/v010/vision/** -text -whitespace
+03_Blender工程/**/*.blend filter=lfs diff=lfs merge=lfs -text
+03_Blender工程/**/*.exr filter=lfs diff=lfs merge=lfs -text
+03_Blender工程/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+03_Blender工程/素材_v006/*.jpg filter=lfs diff=lfs merge=lfs -text
+03_Blender工程/素材_v007/**/*.png filter=lfs diff=lfs merge=lfs -text
