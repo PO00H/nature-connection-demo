@@ -11,3 +11,4 @@ demo/资产/模型/v010/vision/** -text -whitespace
 03_Blender工程/**/*.fbx filter=lfs diff=lfs merge=lfs -text
 03_Blender工程/素材_v006/*.jpg filter=lfs diff=lfs merge=lfs -text
 03_Blender工程/素材_v007/**/*.png filter=lfs diff=lfs merge=lfs -text
+03_Blender工程/素材_v019/NC_19_Monk_T.glb filter=lfs diff=lfs merge=lfs -text

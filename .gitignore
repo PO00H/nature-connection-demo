@@ -60,3 +60,12 @@ __pycache__/
 !/03_Blender工程/素材_v007/蕨类/模型/
 !/03_Blender工程/素材_v007/蕨类/模型/fern bush/
 !/03_Blender工程/素材_v007/蕨类/模型/fern bush/Fern Bush .fbx
+
+# V019 人物联调，保留 V014 作为基准
+!/03_Blender工程/素材_v019/
+/03_Blender工程/素材_v019/*
+!/03_Blender工程/素材_v019/冥想人像3d模型.fbx
+!/03_Blender工程/场景总装/湖畔_盘坐_v019.blend
+!/03_Blender工程/素材_v019/NC_19_Monk_T.glb
+!/03_Blender工程/场景总装/湖畔_骨骼盘坐_v019c.blend
+!/03_Blender工程/场景总装/湖畔_骨骼盘坐_v019d.blend
