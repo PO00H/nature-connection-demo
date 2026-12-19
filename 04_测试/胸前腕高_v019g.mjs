@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const base=new URL('../demo/资产/模型/v019/',import.meta.url);
+const three=new URL('../v009/lib/three.module.js',base).href;
+const code=(await readFile(new URL('rig.js',base),'utf8')).replace("'three'",JSON.stringify(three)).replaceAll('import.meta.url',JSON.stringify(base.href));
+globalThis.fetch=async url=>new Response(await readFile(url));
+const uri=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
+const next=(await readFile(new URL('rig-e.js',base),'utf8')).replace("'three'",JSON.stringify(three)).replaceAll("'./rig.js'",JSON.stringify(uri(code)));
+const f=(await readFile(new URL('rig-f.js',base),'utf8')).replaceAll("'./rig-e.js'",JSON.stringify(uri(next)));
+const E=await import(uri(next)),F=await import(uri(f));
+const source=(await readFile(new URL('center-g.js',base),'utf8')).replaceAll("'./rig-f.js?rev=1'",JSON.stringify(uri(f)));
+const G=await import(uri(source));
+const {body}=await G.loadSeated(),rig=G.createRig(body),cal={};
+const y=name=>body.skeleton.getBoneByName(name).getWorldPosition(body.position.clone()).y;
+const mark=(x,y)=>({x,y,z:0,visibility:1});
+const p=[];p[0]=mark(.5,.22);p[11]=mark(.64,.48);p[12]=mark(.36,.48);
+let t=0;
+function run(n){while(n--){const pose=G.solve(p,640,480,cal,t+=50);if(pose)rig.drive(pose,.05)}}
+run(20);
+// Near bottom edge at a smaller apparent shoulder span, then move closer.
+p[11].x=.61;p[12].x=.39;p[15]=mark(.66,.96);run(5);
+p[11].x=.64;p[12].x=.36;p[16]=mark(.34,.73);run(6);
+p[15]=mark(.64,.64);p[16]=mark(.35,.65);run(30);
+const l=y('LeftHand'),r=y('RightHand');
+console.log('左右腕与肩高 mm',[l,r,y('LeftArm')].map(v=>Math.round(v*1000)));
+assert(Math.abs(l-r)<.02&&l<y('LeftArm')&&l>.35);
+p[15].y=.27;run(22);assert(y('LeftHand')>y('LeftArm')&&Math.abs(y('RightHand')-r)<.01);
+p[15].x=p[16].x=.5;p[15].y=p[16].y=.64;run(22);
+assert(Math.abs(y('LeftHand')-y('RightHand'))<.005);
+p[15]=p[16]=null;run(40);assert(y('LeftHand')<.26&&y('RightHand')<.26);
