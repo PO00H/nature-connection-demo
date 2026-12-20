@@ -1,0 +1,5 @@
+Brown Mud 03 — Rob Tuytel / Poly Haven
+https://polyhaven.com/a/brown_mud_03
+CC0 https://polyhaven.com/license
+Original 1K JPG maps: diffuse, OpenGL normal, ARM and displacement.
+V020b uses world-space mapping and procedural moisture, shading and moss.

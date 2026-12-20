@@ -1,0 +1,13 @@
+Realistic Grass Pack For Games Free! — Nicholas 3D https://www.fab.com/listings/de42da54-9196-4832-870d-577549132888
+Fern Bush — docjana https://www.fab.com/listings/3b06215e-c151-496a-b821-72290658cf4a
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+V007 对两款原作做了缩放、材质调整、组合和实例散布。
+
+V020a 使用 Grass_Jumbled_Low_Dense 草簇与 Fern Bush 十片蕨叶。调整坐标、缩放、材质和生长动画，按固定种子实例化。
+
+V020b 前景样区使用 Nicholas 3D 草包的 Grass_A、Grass_B、Grass_C 网格与颜色、轮廓贴图。对原始草簇重新贴地并添加程序化生长与风动。
+Brown Mud 03 — Rob Tuytel / Poly Haven
+https://polyhaven.com/a/brown_mud_03
+CC0 https://polyhaven.com/license
+Original 1K JPG maps: diffuse, OpenGL normal, ARM and displacement.
+V020b uses world-space mapping and procedural moisture, shading and moss.
