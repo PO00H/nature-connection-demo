@@ -9,6 +9,7 @@ async function floats(name){
 }
 const params=new URL(import.meta.url).searchParams;
 const glade=params.has("glade");
+const moss=glade&&params.get('moss')==='1'?await import('./root-moss.js?rev=2'):null;
 const mist=glade||params.get("mist")==="1";
 const middle=mist||params.get('middle')==='1';
 const right=middle||params.get('right')==='1';
@@ -49,6 +50,7 @@ function rectangle(renderer,target,camera,rect,uniforms){
 function createPlot(renderer,terrain,base,camera,mirror,mc){
  const scene=new T.Scene(),state=new BankState();
  const uniforms={life:{value:0},clock:{value:0},wind:{value:0},cached:{value:null},box:{value:new T.Vector4()},soil:{value:earth}};
+ if(moss)scene.add(moss.rootPatch(terrain.getObjectByName('Elder'),uniforms));
  const land=rectangle(renderer,base,camera,mist?[0,310,2944,596]:middle?[0,365,2944,541]:[700,428,right?2040:edge?806:714,455],uniforms);
  const water=rectangle(renderer,mirror,mc,middle?[0,160,2048,362]:[478,175,right?1430:edge?578:518,180],uniforms);
  for(const name of (mist?['Ground','Rocks','Gravel']:['Ground','Rocks'])){
