@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>湖畔 · 静湖　V021</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1016;color:#dce5e8;font:14px/1.5 "Microsoft YaHei",sans-serif}article{width:min(96vw,calc((100vh - 301px)*1.7864),2260px);margin:0 auto;padding:18px 0}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{margin-bottom:14px}h1{font-size:22px;letter-spacing:.14em;font-weight:500;margin:0}small,footer{color:#94a6b5;font-size:13px}h1 small{font-size:11px;letter-spacing:.14em;margin-left:12px}nav{gap:5px}button{font:inherit;cursor:pointer;border:1px solid transparent;border-radius:7px;background:none;color:#a6b7c5;padding:8px 13px}button[aria-pressed=true]{background:#2a3945;color:#f4fbff;border-color:#405767}button:hover{color:white;background:#25343e}#start{background:#c5e1dc;color:#142722;margin-left:9px}#start[aria-pressed=true]{background:#f5d6b9}main{position:relative;aspect-ratio:2944/1648;background:#101922;overflow:hidden}canvas{position:absolute;width:100%;height:100%;inset:0}#actor,#bones{inset:auto auto 0 50%;transform:translateX(-50%);width:43.47826087%;height:64.07766990%}footer{margin-top:12px}#info{color:#c8dedc}#info:before{content:'●';color:#9acdc4;margin-right:9px;font-size:10px}#waiting{position:absolute;inset:0;display:grid;place-items:center;background:#121c24}.ready #waiting{display:none}body:not(.ready) nav{opacity:.4;pointer-events:none}a{color:inherit} @media(max-width:1020px),(max-height:600px){article{width:96vw}nav{gap:0}button{padding:5px 7px;font-size:13px}header{gap:6px}footer{gap:6px}h1{font-size:18px}}
+section{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid #25323a;padding:10px 0}#bpm{color:#ffdaad;font:500 21px monospace}#tempo{accent-color:#d8b68f;width:clamp(94px,16vw,230px)}#pulse{margin-left:auto}#connect{border-color:#41505a}#source{color:#b5cfcf}section small{font-size:12px}body:not(.ready) section{visibility:hidden}#water{justify-content:space-between;gap:6px}#water div{display:flex;align-items:center;gap:7px;flex-wrap:wrap}#hold{border:1px solid #41505a;touch-action:none;user-select:none}#flow{color:#abd8d2}input{accent-color:#abd8d2}#percent{width:4ch;color:#bce5dc;font-variant-numeric:tabular-nums}#clarity{width:clamp(110px,18vw,265px);cursor:pointer}#spirit,#arms{inset:auto auto auto auto;left:38.043478%;top:49.635922%;width:39.130435%;height:38.349515%;pointer-events:none;mix-blend-mode:screen}
+#exchange{justify-content:space-between;gap:8px;padding:7px 0}#direction{min-width:196px}#flow{font-size:13px}#track{height:2px;background:#1c3439;margin-top:4px}#progress{height:2px;background:#a1dbcb;transform-origin:left}
+#exchange label{font-size:13px;color:#b6c8ce;display:flex;align-items:center;gap:8px}#exchange output{font-variant-numeric:tabular-nums;font-size:12px}meter{width:clamp(44px,6vw,107px);height:10px}meter::-webkit-meter-bar{background:#23363e;border:none}meter::-webkit-meter-optimum-value{background:#93cba8}#bodyLight::-webkit-meter-optimum-value{background:#fac899}
+#hold[aria-pressed=true]{color:#081b1a;background:#a3cabc}
+@media(max-width:1100px),(max-height:760px){article{width:96vw;padding:8px 0}button{padding:5px 7px}section{padding:6px 0}}
+body.focus{background:#04080b}body.focus article{width:min(100vw,178.64vh);padding:0;margin:auto}body.focus{display:grid;min-height:100vh;place-items:center}body.focus :is(header,section,footer){display:none}#exitView{display:none}body.focus #exitView{display:block;position:fixed;top:12px;right:12px;opacity:0;color:white;background:#101c22c9;transition:opacity .35s}body.focus #exitView:is(:hover,:focus-visible){opacity:1}body.focus main{cursor:pointer;touch-action:manipulation}
+@media(max-width:1100px),(max-height:760px){header{margin-bottom:6px}header a{display:none}footer{margin-top:6px}}
+
+#bones{pointer-events:none}
+#monitor,#diagnostics{position:absolute;top:12px;background:#09151def;border:1px solid #61758188;border-radius:9px;overflow:hidden;box-shadow:0 4px 18px #0004;font-size:12px}
+#monitor{left:12px;width:min(30%,360px)}
+#monitor canvas{position:static;display:block;width:100%;height:auto}
+#monitor div,#diagnostics{padding:7px 10px}
+#monitor div{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#diagnostics{right:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;max-width:58%}
+#diagnostics label{display:flex;gap:4px;align-items:center;cursor:pointer}
+#diagnostics input{margin:0}
+#diagnostics[hidden],.focus #diagnostics,.focus #monitor,.focus #bones{display:none}
+#detail{inset:auto 12px 12px auto;width:min(32%,380px);height:auto;pointer-events:none;background:#09151deb;border:1px solid #61758188;border-radius:9px}.focus #detail{display:none}
+#confidence{color:#bbd5da}
+@media(max-width:700px){#diagnostics,#monitor{font-size:10px;top:4px}#diagnostics{right:4px;gap:5px;padding:4px}#monitor{left:4px}#monitor div{padding:3px}}
+#metrics[hidden]{display:none}#stats{flex:1}#metrics button{padding:4px 8px}#compareAir,#rootZoom{border:1px solid #49645c;color:#cde4d6}
+#compareAir[aria-pressed=true],#rootZoom[aria-pressed=true]{background:#284139}
+main.detailRoot>canvas:first-child{transform-origin:50% 0%;transform:scale(1.82)}
+main.leftFan>canvas:first-child{transform-origin:26% 84%;transform:scale(2.75)}
+main.topFan>canvas:first-child{transform-origin:0% 84%;transform:scale(2.05)}
+main.eastFan>canvas:first-child{transform-origin:100% 83%;transform:scale(2.05)}
+main.detailRoot>canvas:not(:first-child),main.detailRoot #monitor,main.detailRoot #diagnostics{visibility:hidden}
+@media(max-width:1220px){nav button{padding:6px 8px}}
+#splitAir{border-color:#49645c;color:#cde4d6}
+#splitAir[aria-pressed=true]{background:#284139}
+#guide{position:absolute;inset:0;z-index:5;--cut:50%;touch-action:none}
+#guide span{position:absolute;top:13px;padding:5px 10px;border:1px solid #ffffff33;border-radius:5px;color:#f4f7f2;background:#0c171dcc;font-size:12px;letter-spacing:.04em;pointer-events:none}
+#guide span:first-child{left:13px}
+#guide span+span{right:13px}
+#guide::before,#guide::after{content:"";position:absolute;pointer-events:none;left:var(--cut);transform:translateX(-50%)}
+#guide::before{top:0;bottom:0;width:1px;background:#effaeceb;box-shadow:0 0 4px #0008}
+#guide::after{content:"‹  ›";white-space:pre;top:42%;font:19px/32px Georgia,serif;width:32px;text-align:center;color:white;border-radius:50%;border:1px solid #fff9;background:#0c1a1fd9}
+#guide:focus-within::after{border-color:#d1f0d0}
+#crossfade{position:absolute;inset:0;margin:0;padding:0;opacity:0;width:100%;height:100%;cursor:ew-resize;touch-action:none}
+#crossfade:focus-visible{outline:0}
+#guide:has(:focus-visible)::after{outline:2px solid #fff;outline-offset:3px}
+header h1{letter-spacing:.07em}
+header h1 small{font:500 13px "Microsoft YaHei",sans-serif;letter-spacing:.03em}
+header nav{gap:4px}
+header nav button{padding-inline:10px}
+@media(max-width:1360px),(max-height:885px){header nav button{padding-inline:7px}header{gap:6px}header h1{font-size:19px}header h1 small{font-size:12px}}
+@media(min-width:840px) and (max-height:899px){
+ article{width:min(96vw,max(812px,calc((100dvh - 205px)*1.7864)));padding-block:7px}
+ header{gap:5px;margin-bottom:7px}
+ header nav{gap:3px}
+ header h1{font-size:18px}
+ header nav button,button{font-size:13px;padding:5px 7px}
+ section,#exchange{padding:4px 0;gap:8px;font-size:13px}
+ #clarity{width:min(17vw,214px)}
+ #tempo{width:min(13vw,166px)}
+ #bpm{font-size:18px}
+ meter{width:min(5vw,70px)}
+ footer{margin-top:6px;font-size:12px;gap:6px}
+}
+@media(min-width:840px) and (max-height:705px){
+ article{width:min(97vw,max(806px,calc((100dvh - 180px)*1.7864)));padding-block:4px}
+ section,#exchange{padding:3px 0;gap:6px}
+ header{margin-bottom:4px}
+ header nav button,button{padding:4px 6px}
+ #tempo{width:120px}#clarity{width:142px}
+}
+@media(max-width:920px),(max-height:697px){
+ header h1 small{font-size:11px}
+ header nav{gap:2px}
+ #start{margin-left:2px}
+ #direction{min-width:174px}
+ #exchange label{gap:4px}
+}
+@media(max-width:839px){
+ article{width:96vw}header{gap:6px}
+ #water div{gap:5px}
+ #water,section{row-gap:4px}
+}
+main.cliffFan>canvas:first-child{transform-origin:23% 40%;transform:scale(3.15)}
+main.seatFan>canvas:first-child{transform-origin:47% 100%;transform:scale(2.36)}
+#opening{color:#bbdbd2}
+#opening[aria-pressed=true],#wind[aria-pressed=true]{color:#e5f3eb;background:#223d36;border-color:#456956}
+#exchange>div:last-child{display:flex;align-items:center;gap:2px}
+@media(max-width:1280px),(max-height:960px){
+ #exchange{gap:6px}#exchange>div:last-child button,#water button{padding-inline:7px}
+ #clarity{width:clamp(86px,13vw,197px)}
+}
+@media(max-width:1010px),(max-height:760px){
+ #exchange button,#water button{padding-inline:5px}
+ #direction{min-width:147px}#flow{font-size:12px}
+ #water>div{gap:5px}#water{gap:6px}
+ #clarity{width:88px}
+}
+
+/* Leave space on the lake for both banks. Upper arms keep their original crop. */
+#spirit{left:13.04347826%;width:73.91304348%}
+#zones{flex:1 1 100%;display:flex;align-items:center;gap:14px;color:#9db8b7;font-size:12px;flex-wrap:wrap}
+#habitats{display:grid;grid-template-columns:repeat(7,minmax(60px,1fr));flex:1 1 450px;gap:9px}
+#habitats>div{display:grid;gap:2px}#habitats .source{color:#eacf94}
+#habitats meter{width:100%;height:7px}#habitats meter::-webkit-meter-optimum-value{background:#82bdad}
+#habitats .source meter::-webkit-meter-optimum-value{background:#e2bb73}
+#quota{font-variant-numeric:tabular-nums}
+@media(max-width:660px){#habitats{grid-template-columns:repeat(4,1fr)}}
+
+#palmView{border-color:#405c58;color:#c3e3dc}
+#palmView[aria-pressed=true]{background:#29453f;color:#f5fded}
+main.palms{--lens:1.58}
+main.palms>canvas:first-child{transform:scale(var(--lens));transform-origin:50% 78.15533980582524%}
+main.palms #spirit,main.palms #arms{transform:scale(var(--lens));transform-origin:50% 74.36708860759494%}
+main.palms #arms{transform-origin:30.555555555555557% 74.36708860759494%}
+main.palms #actor,main.palms #bones{transform:translateX(-50%) scale(var(--lens));transform-origin:50% 65.9090909090909%}
+@media(min-width:840px){
+ body:not(.focus) article:has(#metrics:not([hidden])){
+  width:min(96vw,max(822px,calc((100dvh - 274px)*1.7864)),2260px);padding-block:6px;
+ }
+ article:has(#metrics:not([hidden])) button{font-size:13px;padding-block:5px}
+ article:has(#metrics:not([hidden])) section{padding-block:4px;font-size:13px;gap:6px}
+ article:has(#metrics:not([hidden])) header{margin-bottom:5px}
+ article:has(#metrics:not([hidden])) footer{margin-top:4px;font-size:12px}
+ #metrics:not([hidden]){gap:5px}
+}
+@media(max-height:800px),(max-width:1060px){
+ #direction{min-width:162px}#flow{font-size:12px}
+ #exchange label{gap:4px;font-size:12px}#exchange label meter{width:49px}
+ #exchange>div:last-child button{padding-inline:5px}
+ #exchange>div:last-child{gap:0}
+}
+@media(min-width:840px) and (max-height:748px){
+ article:has(#metrics:not([hidden])) header h1{font-size:16px}
+ article:has(#metrics:not([hidden])) header nav button{padding-inline:4px;font-size:12px}
+ article:has(#metrics:not([hidden])) :is(section,#exchange){padding-block:3px}
+ article:has(#metrics:not([hidden])) #water button{padding-inline:4px}
+}
+@media(max-width:815px){
+ #exchange>div:last-child{flex-wrap:wrap}
+}
+#numbers{flex:1;min-width:240px}#numbers output{display:block;line-height:1.38}#passes{color:#94baaf;font-size:12px}
+#rate{color:#d7ece2;border:1px solid #486058;border-radius:6px;padding:4px 7px;background:#152524;font:inherit}
+@media(min-width:840px) and (max-height:800px){
+ body:not(.focus) article:has(#metrics:not([hidden])){padding-block:2px}
+ article:has(#metrics:not([hidden])) #numbers{font-size:12px}
+ article:has(#metrics:not([hidden])) #numbers output{line-height:1.25}
+ article:has(#metrics:not([hidden])) footer{margin-top:1px}
+ article:has(#metrics:not([hidden])) #zones{padding-block:1px}
+}
+</style>
+<article><header><h1>湖畔<small id="sample">V021 · 静湖</small></h1><nav><button id="compareAir" aria-pressed="false" title="在同一呼吸进度切换 V021 和 V020g，暂停后也可对照">对比 V020g</button><button id="splitAir" aria-pressed="false" title="拖动分界线或按方向键，在同一呼吸进度下对照">滑动对比</button><button id="rootZoom" aria-pressed="false">查看巨树</button><button id="perfToggle" aria-pressed="false">性能记录</button><button id="focus" title="点击画面或按 Esc 恢复，空格按住吸气、松开呼气">隐藏界面</button><button data-mode="empty">无人净景</button><button data-mode="solid">实体检查</button><button data-mode="soft" aria-pressed="true">虚化待机</button><button id="reset" hidden>重新居中</button><button id="start">开启摄像头</button></nav></header>
+<main data-edition="V021"><canvas aria-label="枯寂湖面"></canvas><canvas id="spirit" aria-label="全场景精气"></canvas><canvas id="actor" aria-label="独立人物"></canvas><canvas id="arms" aria-hidden="true"></canvas><canvas id="bones" width="1280" height="1056" hidden aria-label="模型上身骨骼投影"></canvas>
+<aside id="monitor" hidden><canvas id="feed" width="640" height="480" aria-label="摄像头镜像与人体关键点"></canvas><div><span>镜像 · 本机画面</span><span id="confidence">等待识别</span></div></aside>
+<div id="diagnostics" hidden><label><input type="checkbox" id="previewOn" checked>摄像画面</label><label><input type="checkbox" id="inputOn" checked>识别点</label><label><input type="checkbox" id="modelOn" checked>模型骨骼</label><label><input type="checkbox" id="zoomOn">手部放大</label><span><b style="color:#4fffa7">● 左</b>　<b style="color:#ff686e">● 右</b>　<b style="color:#91dfff">● 中轴</b></span></div>
+<canvas hidden id="detail" width="760" height="412" aria-label="左右手模型骨骼局部放大"></canvas><div id="waiting">正在读取湖岸和人物网格…</div><div id="guide" hidden><span>V020g　林湖吐纳</span><span>V021　静湖</span><input id="crossfade" type="range" min="0" max="100" step="0.5" value="36" aria-label="滑动比较两版场景，向左拖动可看到新版两岸"></div></main>
+<section id="exchange"><div id="direction"><span id="flow" role="status">呼气 · 右岸苔石回暖</span><div id="track"><div id="progress"></div></div></div>
+<label><span id="storeName">全景储量</span> <meter id="shore" min="0" max="1" value="0"></meter> <output id="shoreN">0.000</output></label>
+<label>身体余光 <meter id="bodyLight" min="0" max="1" value=".2"></meter> <output id="bodyN">0.200</output></label>
+<div><button id="palmView" title="同时放大人物、双手和近岸水面，点击可返回" aria-pressed="false">查看掌心</button><button id="particles" aria-pressed="false" title="只切换飞行粒子，保留风、光、水、雾与植被的呼吸回应">粒子已关</button><button id="pause">暂停呼吸</button><button id="opening" aria-pressed="false" title="从枯寂重新演示，放慢第一轮呼吸，5.6 秒处自动暂停">慢放开场</button><button id="restart">重新体验</button></div></section>
+<section><span id="source" role="status">模拟心率</span><span><output id="bpm">72</output> BPM</span><input type="range" aria-label="模拟心率" id="tempo" min="45" max="150" value="72"><small>按 BPM 估算节拍</small><button id="pulse" aria-pressed="true">波光已开</button><label for="sheen">体表光强</label><input id="sheen" type="range" min="0" max="150" value="75" style="width:95px"><small id="packetAge"></small><button id="retry" hidden>重新连接</button><button id="connect">连接 HeartCast</button></section>
+<section id="water"><div><label for="clarity">湖水透明度</label><input id="clarity" type="range" min="0" max="100" value="68"><output id="percent" for="clarity">68%</output><button id="weeds" aria-pressed="true" title="只切换沉水草的显示，生长继续">水草已开</button><button id="wind" aria-pressed="true" title="单独显示或隐藏空中叶片与尘埃，保留原有精气">风叶微尘</button></div><div><label><input id="auto" type="checkbox" checked> 自动模拟 · 8 秒</label><button id="once" title="模拟一次呼气和吸气，保留已有生长">演示一轮</button><button id="hold">按住吸气，松开呼气</button></div></section><footer><span id="info" role="status">准备中</span><span>正对镜头，让头肩入镜 · 双手入镜后缓慢抬起，离镜回膝</span><span id="tracking" hidden></span><span id="status">初始化场景</span><a href="./资产/模型/v020b/foreground/credits.txt" target="_blank" style="color:#9ab6ae">植被署名</a></footer>
+<section id="metrics" hidden style="font-variant-numeric:tabular-nums;color:#c8dedc;font-size:13px">
+ <div id="numbers"><output id="stats">采样中…</output><output id="passes"></output></div>
+ <label for="rate">帧率</label><select id="rate" aria-label="场景目标帧率"><option value="30">30 FPS</option><option value="60">60 FPS</option><option value="free">随屏幕刷新</option></select>
+ <button id="resetMetrics">重新采样</button><button id="saveMetrics">导出记录</button>
+<div id="zones"><div id="habitats" aria-label="七区储量"></div><output id="quota"></output></div>
+</section></article><button id="exitView">显示界面 · Esc</button>
+<script>
+const particles=document.getElementById('particles');
+particles.onclick=()=>{
+ const on=particles.getAttribute('aria-pressed')!=='true';
+ particles.setAttribute('aria-pressed',String(on));
+ particles.textContent=on?'粒子已开':'粒子已关';
+};
+const rootZoom=document.getElementById('rootZoom');
+const mainView=document.querySelector('main');
+// Keep both version labels visible on narrow screens. On desktop leave
+// both palms on the new side until the viewer moves the divider.
+if(mainView.clientWidth<405)document.getElementById('crossfade').value='50';
+const palmView=document.getElementById('palmView');
+function framePalms(on){
+ mainView.classList.toggle('palms',on);
+ palmView.textContent=on?'返回全景':'查看掌心';
+ palmView.setAttribute('aria-pressed',String(on));
+}
+palmView.onclick=()=>{
+ if(mainView.classList.contains('detailRoot'))viewDetail(0);
+ framePalms(!mainView.classList.contains('palms'));
+};
+rootZoom.onclick=()=>{
+ framePalms(false);
+ viewDetail((Number(rootZoom.dataset.view||0)+1)%7);
+};
+function viewDetail(next){
+ rootZoom.dataset.view=String(next);
+ const on=next!==0;
+ mainView.classList.toggle('detailRoot',on);
+ mainView.classList.toggle('cliffFan',next===2);
+ mainView.classList.toggle('seatFan',next===3);
+ mainView.classList.toggle('leftFan',next===4);
+ mainView.classList.toggle('topFan',next===5);
+ mainView.classList.toggle('eastFan',next===6);
+ rootZoom.textContent=['查看巨树','查看远崖','查看地表','查看荷叶','查看左岸','查看右岸','返回全景'][next];
+ rootZoom.setAttribute('aria-pressed',String(on));
+};
+const focusMode=on=>{document.body.classList.toggle('focus',on);if(!on)document.getElementById('hold').onkeyup?.({code:'Space'})};
+document.getElementById('focus').onclick=()=>{document.activeElement.blur();focusMode(true)};
+document.getElementById('exitView').onclick=()=>focusMode(false);
+document.querySelector('main').onclick=()=>focusMode(false);
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape')focusMode(false);
+ if(e.code==='Space'&&document.body.classList.contains('focus'))document.getElementById('hold').onkeydown?.(e);
+});
+window.addEventListener('keyup',e=>{if(e.code==='Space'&&document.body.classList.contains('focus'))document.getElementById('hold').onkeyup?.(e)});
+</script>
+<script type="importmap">{
+ "imports": {
+  "./资产/模型/v018/submerged.js?rev=2": "./资产/模型/v018/submerged.js?rev=21",
+  "./资产/模型/v020f/spirit.js?rev=3": "./资产/模型/v020f/spirit.js?rev=21",
+  "./资产/模型/v020f/breeze.js": "./资产/模型/v020f/breeze.js?rev=2",
+  "./资产/模型/v020b/foreground/soil/material.js?rev=9": "./资产/模型/v020b/foreground/soil/material.js?rev=10",
+  "./资产/模型/v020c/air.js?rev=1": "./资产/模型/v021/air.js?rev=1",
+  "./资产/模型/v020b/water.js?rev=13": "./资产/模型/v020b/water.js?rev=21",
+  "./资产/模型/v020b/foreground/grass.js?rev=9": "./资产/模型/v020b/foreground/grass.js?rev=21",
+  "./资产/模型/v020b/slope/canopy.js?rev=4&crown=11": "./资产/模型/v020b/slope/canopy.js?rev=5&crown=11",
+  "./资产/模型/v019/water.js?rev=3": "./资产/模型/v020b/slope/plot.js?rev=29&glade=1&moss=11",
+  "./资产/模型/v019/person.js?rev=3": "./资产/模型/v019/person-l.js?rev=21",
+  "./资产/模型/v019/rig-e.js": "./资产/模型/v019/rig-j.js",
+  "./资产/模型/v019/spirit.js?rev=3": "./资产/模型/v021/spirit.js?rev=1",
+  "./资产/模型/v011/pulse.js": "./资产/模型/v019/pulse-k.js?rev=1",
+  "./资产/模型/v016/bank.js?rev=2": "./资产/模型/v020a/bank.js?rev=21",
+  "three": "./资产/模型/v009/lib/three.module.js",
+  "./资产/模型/v020c/air.js?rev=2": "./资产/模型/v020c/air.js?rev=3",
+  "./资产/模型/v020d/divider.mjs?rev=2": "./资产/模型/v020d/divider.mjs?rev=3",
+  "./资产/模型/v020d/garden.js?rev=2": "./资产/模型/v020d/garden.js?rev=3",
+  "./资产/模型/v020e/wind.js?rev=1": "./资产/模型/v021/wind.js?rev=1",
+  "./资产/模型/v015/breath.js?rev=5": "./资产/模型/v020g/input.js?rev=1"
+ }
+}</script>
+<script type="module" src="./资产/模型/v019/metrics-l.js?rev=21"></script>
+<script type="module">import('./资产/模型/v019/lake.js?rev=3').catch(e=>document.querySelector('#waiting').textContent=e.message)</script></html>

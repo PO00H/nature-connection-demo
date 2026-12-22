@@ -206,9 +206,11 @@ export async function lakeSurface(renderer,scene,camera,createPlot,tidal=false){
  plane.visible=true;reflected.value=false;
  plane.material=new T.MeshBasicMaterial({side:T.DoubleSide,opacity:0,transparent:false});
  plane.material.onBeforeCompile=s=>s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','gl_FragColor=vec4(0.);');
+ const air=document.getElementById('compareAir')?
+  (await import('../v020c/air.js?rev=1')).setup(renderer,scene,base,camera,maps):null;
  renderer.setRenderTarget(base);renderer.render(scene,camera);renderer.setRenderTarget(null);
- const plot=createPlot?.(renderer,scene,base,camera,mirror,mc);
- const foreground=createForeground(renderer,scene,camera,base.texture);
+ const plot=createPlot?.(renderer,scene,base,camera,mirror,mc,air?.prime);
+ const foreground=createForeground(renderer,scene,camera,base.texture,air);
  const bytes=new Uint8Array(await (await fetch(new URL('../v012/height.bin',import.meta.url))).arrayBuffer());
  if(bytes.length!==220*139*64)throw Error('水面高度数据不完整');
  const tex=new T.DataArrayTexture(bytes,220,139,64);tex.format=T.RedFormat;tex.minFilter=tex.magFilter=T.LinearFilter;tex.needsUpdate=true;
@@ -218,7 +220,8 @@ export async function lakeSurface(renderer,scene,camera,createPlot,tidal=false){
  bed.generateMipmaps=true;bed.magFilter=T.LinearFilter;bed.minFilter=T.LinearMipmapLinearFilter;bed.needsUpdate=true;
  const val=value=>({value});
  const un={energy:val(0),bed:val(bed),clarity:val(.68),base:val(base.texture),reflection:val(mirror.texture),heights:val(tex),frames:val(0),breath:val(0),time:val(0),exh:val(-100),beats:val(new Float32Array(10).fill(-100)),horizon:val(new T.Vector2(.5,(1.-proj[9])/2)),scale:val(new T.Vector2(proj[0]/2,proj[5]/2))};
- const reeds=submerged(renderer,camera,rawBed,un);
+ const frame=air?.frame;
+ const reeds=submerged(renderer,camera,rawBed,un,frame?.reeds);
  const slider=$('clarity');
  try{const saved=localStorage.getItem('lake.v012.clarity');if(saved!==null)slider.value=saved}catch{}
  function adjust(){
@@ -228,7 +231,7 @@ export async function lakeSurface(renderer,scene,camera,createPlot,tidal=false){
  }
  slider.oninput=adjust;adjust();
  slider.onchange=()=>{try{localStorage.setItem('lake.v012.clarity',slider.value)}catch{}};
- const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({defines:{SHALLOWS:tidal},vertexShader:'varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:water,uniforms:un,depthTest:false,depthWrite:false}));
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({defines:{SHALLOWS:tidal},vertexShader:'varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:air?air.shader(water):water,uniforms:air?{...un,...air.uniforms}:un,depthTest:false,depthWrite:false}));
  quad.frustumCulled=false;
  const post=new T.Scene();post.add(quad);
  renderer.render(post,camera);
@@ -254,29 +257,55 @@ export async function lakeSurface(renderer,scene,camera,createPlot,tidal=false){
  let last=0,seen=-1,rev=0;
  function tick(now){
   requestAnimationFrame(tick);
-  if(!document.body.classList.contains('ready')||now-last<31)return;
+  if(!document.body.classList.contains('ready'))return;
+  if(frame? !frame.due(now):now-last<31)return;
+  frame?.begin();
+  if(frame?.resume){last=0;frame.resume=false}
   const dt=last?Math.min(.3,(now-last)*.001):0;last=now;
   const t=un.time.value+=dt;
   un.frames.value=(t*17)%62;
   const empty=$('actor').hidden;
-  controller.step(dt,empty);
+  controller.step(air?.pace?.(dt,controller.x,empty)??dt,empty);
   const {x,revision}=controller;
   if(revision!==rev){un.exh.value=-100;seen=-1;rev=revision}
   if(seen!==x.serial){if(x.phase==='out')un.exh.value=t;seen=x.serial}
   un.breath.value=x.lung;
   un.energy.value=empty?0:1-Math.exp(-12*x.E);
+  const repaint=air?.update(x,revision,empty);
+  frame?.end(0);
   window.dispatchEvent(new CustomEvent('lakebreath',{detail:x}));
   draw(x,empty);
+  frame?.end(1);
   reeds(x,revision,empty);
-  plot?.(x,revision,empty);
+  frame?.end(2);
+  const upperRect=plot?.(x,revision,empty);
+  frame?.end(3);
 
   // Restore the water and both foreground samples before drawing the new frame.
   renderer.setViewport(0,0,size.x,size.y);
-  renderer.setScissor(0,0,size.x,906);renderer.setScissorTest(true);
-  renderer.render(post,camera);
-
+  renderer.setScissorTest(true);
+  const redrawTop=repaint||(air?.beforeGrass&&upperRect);
+  if(redrawTop&&frame){
+   renderer.setScissor(0,0,size.x,size.y);renderer.render(post,camera);
+  }else if(redrawTop){
+   renderer.setScissor(0,906,size.x,size.y-906);renderer.render(post,camera);
+  }else if(upperRect){
+   if(Array.isArray(upperRect[0])){
+    // The canopy is above the shoreline. Leave the rest of the sky cached.
+    for(const rect of upperRect){renderer.setScissor(...rect);renderer.render(post,camera)}
+   }else{renderer.setScissor(...upperRect);renderer.render(post,camera)}
+  }
+  renderer.setScissor(0,0,size.x,906);
+  if(!redrawTop||!frame)renderer.render(post,camera);
+  frame?.end(4);
+  air?.beforeGrass?.(redrawTop);
+  frame?.end(5);
   foreground(x,revision,empty);
-  bank(renderer,x,empty,revision);
+  frame?.end(6);
+  air?.afterGrass?.();
+  frame?.end(7);
+  bank(renderer,x,empty,revision,frame?.bank);
+  frame?.end(8);
  }
  requestAnimationFrame(tick);
 }

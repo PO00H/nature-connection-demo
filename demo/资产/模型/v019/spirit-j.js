@@ -27,7 +27,7 @@ export function visibilityAt(point,other){
  }
  return visibility;
 }
-export function spirit(scene,camera){
+export function spirit(scene,camera,layer=null){
  // Fixed-camera projection at V014 resolution. Resolve the actual right-bank surface before static mesh release.
  const ray=new T.Raycaster(),rock=scene.getObjectByName('Rocks');
  scene.updateMatrixWorld(true);
@@ -38,7 +38,8 @@ export function spirit(scene,camera){
  const anchor=hit(2065,1097);
  if(!anchor)throw Error('右岸石锚点缺失');
  const canvas=document.getElementById('spirit'),ctx=canvas.getContext('2d');
- canvas.width=1152;canvas.height=632;
+ const origin=layer?384:1120;
+ canvas.width=layer?2176:1152;canvas.height=632;
  canvas.dataset.anchor=anchor.toArray().map(v=>v.toFixed(3)).join(',');
  const rnd=random(1501),moss=[];
  // Cluster from the centre of the ledge. Spread along the irregular seam with stable seeded instances.
@@ -55,7 +56,7 @@ export function spirit(scene,camera){
   }
  }
  const arms=document.getElementById('arms'),fg=arms.getContext('2d');
- arms.width=canvas.width;arms.height=canvas.height;
+ arms.width=1152;arms.height=canvas.height;
  const chest=[1454,1215],palms=[[1281,1288],[1663,1288]];
  const origins=new WeakMap();
  let joints,pulse=0,swayX=0,swayY=0;
@@ -65,16 +66,7 @@ export function spirit(scene,camera){
   if(a<.003||r<=0)return;
   g.globalAlpha=unit(a);g.drawImage(tex,x-r,y-h,r*2,h*2);
  }
- function draw(x,empty){
-  ctx.clearRect(0,0,1152,632);fg.clearRect(0,0,1152,632);if(empty)return;
-  fg.save();fg.translate(-1120,-818);fg.globalCompositeOperation='lighter';
-  ctx.save();ctx.translate(-1120,-818);
-  const {E,time:t}=x;
-  const green=.62*(1-Math.exp(-18*E))+.38*E,growth=.61*(1-Math.exp(-25*E))+.39*E;
-  const arrive=x.landed;
-  const cx=chest[0]+swayX,cy=chest[1]+swayY-x.lung*5;
-  ctx.globalCompositeOperation='source-over';
-  glow(ice,2060,1110,148,green*.24,61);
+ function blades(ctx,growth){
   for(const [a,b,size,threshold,tint] of moss){
    const f=smooth((growth-threshold)*6);
    if(f<.01)continue;
@@ -82,14 +74,40 @@ export function spirit(scene,camera){
    ctx.fillStyle=tint<.42?'#284437':tint<.8?'#61773b':'#b7bc67';
    ctx.beginPath();ctx.moveTo(a-1,b);ctx.lineTo(a+(tint-.5)*size,b-size*f*1.6);ctx.lineTo(a+1.35,b);ctx.fill();
   }
+ }
+ const mossPass=layer?.coat?.(moss,blades)??blades;
+ function draw(x,empty){
+  ctx.clearRect(0,0,canvas.width,632);fg.clearRect(0,0,1152,632);
+  if(empty){if(layer)x.field.visibleCount=0;return}
+  fg.save();fg.translate(-1120,-818);fg.globalCompositeOperation='lighter';
+  ctx.save();ctx.translate(-origin,-818);
+  const {E,time:t}=x;
+  const green=.62*(1-Math.exp(-18*E))+.38*E,growth=.61*(1-Math.exp(-25*E))+.39*E;
+  const arrive=x.landed;
+  const cx=chest[0]+swayX,cy=chest[1]+swayY-x.lung*5;
+  ctx.globalCompositeOperation='source-over';
+  glow(ice,2060,1110,148,green*.24,61);
+  mossPass(ctx,growth);
   ctx.globalCompositeOperation='lighter';
-  glow(lime,2065,1096,158,.24*green+.13*arrive,64);
-  glow(lime,2068,1098,83,.33*green+.21*arrive,23);
+  if(layer)layer.ledge(ctx,glow,lime,x,green);
+  else{
+   glow(lime,2065,1096,158,.24*green+.13*arrive,64);
+   glow(lime,2068,1098,83,.33*green+.21*arrive,23);
+  }
   for(let i=0;i<moss.length;i+=25){
    const [a,b,s,z]=moss[i];
    glow(lime,a,b-3,s*1.8,smooth((growth-z)*6)*(.22+.14*Math.sin(t*1.8+i)));
   }
-  if(document.getElementById('particles').getAttribute('aria-pressed')==='false'){
+  const enabled=document.getElementById('particles').getAttribute('aria-pressed')!=='false';
+  if(layer){
+   // Cache both departures even when comparing a crop or hiding particles.
+   // A hand that has moved must not take an earlier exhalation with it.
+   for(const f of x.flights)if(!f.incoming&&!origins.has(f))origins.set(f,palms[f.left?0:1]);
+   layer.paint(ctx,fg,glow,x,enabled,palms,joints,cx,cy,pulse,ice,gold,white);
+   if(layer.cut.value<=1120){fg.restore();ctx.restore();return}
+   layer.clip(ctx,fg,1120,Math.min(layer.cut.value,2272));
+  }
+  if(!enabled){
    fg.restore();ctx.restore();return;
   }
   // Sample each flight at its own age, including a short tapered history.

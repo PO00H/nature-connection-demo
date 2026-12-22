@@ -219,11 +219,11 @@ function wildflowers(grass,uniforms){
  mesh.frustumCulled=false;mesh.name='林间小花';return mesh;
 }
 
-export function createForeground(renderer,terrain,camera,base){
+export function createForeground(renderer,terrain,camera,base,air){
  const state=new BankState(),scene=new T.Scene();
  const uniforms={life:{value:0},wind:{value:0},clock:{value:0}};
  const ground=terrain.getObjectByName('Ground');
- const depth=new T.Mesh(ground.geometry,earth(uniforms.life,base));
+ const depth=new T.Mesh(ground.geometry,earth(uniforms.life,base,air?.hydration));
  depth.matrixAutoUpdate=false;depth.matrix.copy(ground.matrixWorld);depth.renderOrder=-1;scene.add(depth);
  function add(geo,albedo,mask){
   const mesh=new T.Mesh(geo,new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,
@@ -237,21 +237,29 @@ export function createForeground(renderer,terrain,camera,base){
  const patch=new T.WebGLRenderTarget(2944,460,{samples:4});
  patch.viewport.set(0,0,2944,1648);
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-  transparent:true,premultipliedAlpha:true,depthWrite:false,depthTest:false,uniforms:{pic:{value:patch.texture}},
+  transparent:true,premultipliedAlpha:true,depthWrite:false,depthTest:false,uniforms:{pic:{value:patch.texture},...air?.uniforms},
   vertexShader:'varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:'varying vec2 st;uniform sampler2D pic;void main(){gl_FragColor=texture2D(pic,st);}'
+  fragmentShader:air?.foreground??'varying vec2 st;uniform sampler2D pic;void main(){gl_FragColor=texture2D(pic,st);}'
  }));
  quad.frustumCulled=false;
+ air?.prime?.(scene,"meadow");air?.prime?.(quad,"screen");
  const color=new T.Color(),viewport=new T.Vector4(),scissor=new T.Vector4();
  return (x,revision,empty)=>{
   state.step(x,revision);
-  if(empty||state.life<.04)return;
+  const patchClock=air?.frame?.grass;
+  if(empty||state.life<.04){patchClock?.invalidate();return}
   uniforms.life.value=state.life;uniforms.wind.value=state.wind;uniforms.clock.value=state.time;
   renderer.getViewport(viewport);renderer.getScissor(scissor);renderer.getClearColor(color);
   const alpha=renderer.getClearAlpha(),test=renderer.getScissorTest();
-  renderer.setRenderTarget(patch);renderer.setClearColor(0,0);renderer.clear();
-  renderer.render(scene,camera);renderer.setRenderTarget(null);
-  renderer.setClearColor(color,alpha);renderer.setScissorTest(false);
+  // Only the offscreen geometry can be reused. Composite fresh light every frame.
+  if(!patchClock||patchClock.refresh(state.time,revision,patchClock.period)){
+   renderer.setRenderTarget(patch);renderer.setClearColor(0,0);renderer.clear();
+   if(air?.breeze)air.breeze.draw(scene,camera,patch.width,patch.height);
+   else renderer.render(scene,camera);
+   renderer.setRenderTarget(null);
+   renderer.setClearColor(color,alpha);
+  }
+  renderer.setScissorTest(false);
   renderer.setViewport(0,0,patch.width,patch.height);renderer.render(quad,camera);
   renderer.setViewport(viewport);renderer.setScissor(scissor);renderer.setScissorTest(test);
  };

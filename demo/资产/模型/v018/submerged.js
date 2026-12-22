@@ -41,7 +41,7 @@ void main(){
  // Store depth separately from coverage so antialiased silhouettes stay submerged.
  gl_FragColor=vec4(green.rg*light,world.z*.5,1.);
 }`;
-export function submerged(renderer,camera,bytes,uniforms){
+export function submerged(renderer,camera,bytes,uniforms,clockCache){
  const {roots,blades}=planting(bytes);
  const geometry=new T.InstancedBufferGeometry(),strip=new T.PlaneGeometry(2,1,2,10);
  strip.translate(0,.5,0);geometry.index=strip.index;geometry.setAttribute('position',strip.attributes.position);
@@ -66,7 +66,8 @@ export function submerged(renderer,camera,bytes,uniforms){
   state.step(x,revision);
   growth.value=state.life;clock.value=x.time;wind.value=state.wind;
   const show=uniforms.showGrass.value=!empty&&growth.value>.001&&toggle.getAttribute('aria-pressed')==='true';
-  if(!show)return;
+  if(!show){clockCache?.invalidate();return}
+  if(clockCache&&!clockCache.refresh(x.time,revision,clockCache.period))return;
   renderer.getClearColor(bg);const alpha=renderer.getClearAlpha();
   renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.clear();
   renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.setClearColor(bg,alpha);

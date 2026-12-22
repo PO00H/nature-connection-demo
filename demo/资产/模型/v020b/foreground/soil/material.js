@@ -9,10 +9,10 @@ const maps=await Promise.all(['diff','nor_gl','arm','disp'].map(async name=>{
 
 // Reuse the foreground depth draw. World coordinates keep grains and moss fixed
 // as the wet front crosses the ground. The static base holds the original light.
-export function earth(life,base){
+export function earth(life,base,hydration){
  const [albedo,normalMap,arm,heightMap]=maps;
  return new T.ShaderMaterial({
-  uniforms:{life,base:{value:base},albedo,normalMap,arm,heightMap},side:T.DoubleSide,
+  uniforms:{...hydration?.uniforms,life,base:{value:base},albedo,normalMap,arm,heightMap},side:T.DoubleSide,
   vertexShader:`varying vec3 point;
    void main(){ point=(modelMatrix*vec4(position,1.)).xyz;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -20,6 +20,7 @@ export function earth(life,base){
   varying vec3 point;
   uniform sampler2D base,albedo,normalMap,arm,heightMap;
   uniform float life;
+  ${hydration?.header??''}
   float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
   float noiseAt(vec2 p){
    vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -70,12 +71,16 @@ export function earth(life,base){
    float rim=1.-smoothstep(.74,1.14,belt);
    float colony=fuzz+.32*spread+.17*(mottling-.5)+.34*min(life,.85)
       +rim*(.12+.36*(tendril-.5))-.27*(1.-smoothstep(.48,1.26,seat));
-   if(colony>.944&&life>.09){
+   // The legacy path is still used on the left of the V020e divider.
+   float bloom=${hydration?.bloom??'(life>.09?1.:0.)'};
+   if(colony>.944&&bloom>0.){
     vec3 moss=mix(vec3(.116,.168,.073),vec3(.46,.54,.205),clamp((fuzz-.32)*1.62,0.,1.));
-    c=mix(c,moss*(.69+.46*pool)*(.73+.36*relief)*(.8+.2*key),smoothstep(.944,.997,colony));
+    c=mix(c,moss*(.69+.46*pool)*(.73+.36*relief)*(.8+.2*key),smoothstep(.944,.997,colony)*bloom);
    }
    float shore=smoothstep(-1.65,-1.14,point.z)*smoothstep(-.28,-.14,point.y);
-   gl_FragColor=vec4(mix(dry.rgb,c,shore),1.);
+   // Premultiplied alpha blends earth over the already lit, fogged ground.
+   float coverage=${hydration?.coverage??'1.'};
+   gl_FragColor=vec4(mix(dry.rgb,c,shore)*coverage,coverage);
   }`
  });
 }

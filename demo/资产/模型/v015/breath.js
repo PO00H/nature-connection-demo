@@ -1,7 +1,6 @@
 import {Exchange} from '../../../reciprocity.js?rev=4';
 const $=id=>document.getElementById(id);
-export function breathInput(){
- const x=new Exchange();
+export function breathInput(x=new Exchange(),describe=null){
  const hold=$('hold'),auto=$('auto'),pause=$('pause');
  const once=$('once');
  let single=false;
@@ -55,7 +54,7 @@ export function breathInput(){
   }
   const label=empty?'净景暂停':paused?'已暂停':!x.connected?'信号中断':!x.active&&x.flights.length?(x.toBody>x.toRock?'余光汇入胸口':'余光抵达岸石'):!x.active?(pressed?'吸气结束 · 松开呼气':'按住吸气') :
     x.phase==='out'?'呼气 · 送往右岸':x.amount>0?'吸气 · 回到双手':x.toRock>0?'吸气 · 等待抵岸':'吸气 · 右岸尚无余光';
-  const status=(single?'单轮模拟':auto.checked?'模拟':'手动')+'　'+label;
+  const status=(single?'单轮模拟':auto.checked?'模拟':'手动')+'　'+(describe?describe(x,label,frozen):label);
   if(last!==status){$('flow').textContent=last=status}
   $('shore').value=x.E;$('bodyLight').value=x.B;
   $('shoreN').value=x.E.toFixed(3);$('bodyN').value=x.B.toFixed(3);

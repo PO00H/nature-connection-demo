@@ -51,6 +51,7 @@ export class Exchange{
    const density=this.flights.length/MAX_FLIGHTS;
    this.next=this.time+.031+.037*this.rand()+.052*density*density+.014*(1+Math.sin(this.time*7));
   }
+  this.depart?.(this.last,qty);
   this.last.qty+=qty;this.amount+=qty;
   if(incoming){this.E-=qty;this.toBody+=qty}
   else{this.supplied+=give;this.B-=back;this.toRock+=qty}
@@ -69,6 +70,7 @@ export class Exchange{
     this.E+=f.qty;this.toRock=Math.max(0,this.toRock-f.qty);
     this.landed=clamp(this.landed+f.qty*146);
    }
+   this.arrive?.(f);
    this.flights.splice(i,1);if(this.last===f)this.last=null;
   }
   if(this.active){

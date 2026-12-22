@@ -9,7 +9,7 @@ const url=f=>new URL('../v010/'+f,import.meta.url).href;
 const surface=`
 varying vec3 viewP,rest;
 varying float pathLength;
-uniform float intensity;
+uniform float intensity,linen;
 uniform float phase,power,charge,received;varying float level,limb;
 uniform bool upper,solid;
 void main(){
@@ -23,6 +23,11 @@ void main(){
  c+=vec3(.11,.14,.19)*edge;
  float softness=upper&&!solid?smoothstep(.32,.72,level):0.;
  c=mix(c,vec3(.092,.145,.183)+vec3(.43,.55,.58)*edge+vec3(.32,.23,.132)*top+vec3(.36,.26,.146)*rim,softness);
+ // Keep the original silhouette coverage and heartbeat contribution.
+ if(linen>0.){
+  float driftLight=.55+.45*max(0.,dot(n,normalize(vec3(.71,.63,.22))));
+  c+=linen*(vec3(.37,.315,.233)*driftLight+vec3(.319,.301,.224)*(rim+.47*edge))*(1.-.8*softness);
+ }
  // A single opaque, depth-tested shell writes the coverage exactly once.
  float h=clamp((level-.31)/.675,0.,1.);
  c+=softness*smoothstep(.62,.81,level)*vec3(.21,.27,.29)*(.24+edge);
@@ -74,6 +79,8 @@ void main(){
 export async function person(cam){
  const model=await loadSeated();
  const {body,legs}=model;
+ const lighting=$('compareAir')?await import('../v020c/air.js?rev=1'):null;
+ const linen=lighting?.linen??{value:0};
  const intensity={value:$('sheen').valueAsNumber/100};
  $('sheen').oninput=()=>{intensity.value=$('sheen').valueAsNumber/100};
  const shell=$('actor'),gl=new T.WebGLRenderer({canvas:shell,alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true});
@@ -85,7 +92,8 @@ export async function person(cam){
  const phase={value:-1},power={value:0},lung={value:0},charge={value:0},received={value:0};
  for(const m of [body,legs]){
   m.frustumCulled=false;
-  m.material=new T.ShaderMaterial({uniforms:{intensity,phase,power,lung,charge,received,upper:{value:m===body},solid},vertexShader:vertex,fragmentShader:surface,side:T.DoubleSide,transparent:false,depthWrite:true});
+  m.material=new T.ShaderMaterial({uniforms:{linen,intensity,phase,power,lung,charge,received,upper:{value:m===body},solid},vertexShader:vertex,fragmentShader:surface,side:T.DoubleSide,transparent:false,depthWrite:true});
+  lighting?.styleActor?.(m.material);
  }
  // The rest mesh is in world space. A weighted vertex stays inside the
  // union hull of its bone-transformed bounds. Include breathing and blur.
@@ -165,7 +173,9 @@ export async function person(cam){
   const id=++session;active=true;show('soft');camBtn.textContent='关闭摄像头';camBtn.setAttribute('aria-pressed','true');
   info.textContent='等待摄像头授权';
   try{
-   const st=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},facingMode:'user'},audio:false});
+   const device=$('cameraSource')?.value;
+   const facing=device?{deviceId:{exact:device}}:{facingMode:'user'};
+   const st=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},...facing},audio:false});
    if(id!==session){st.getTracks().forEach(t=>t.stop());return}
    stream=st;stream.getVideoTracks()[0].onended=()=>{if(session===id)stop()};
    video.srcObject=stream;await video.play();if(session!==id)return;
@@ -218,6 +228,7 @@ export async function person(cam){
       if(pose){
        seen=now;if(mode!=='live')show('live');
        rig.drive(pose,dt);fingers(hands,dt,now);const live=pose.hands.filter(h=>h&&!h.held).length;
+       if($('handHelp')&&info.dataset.wrists!==String(live))info.dataset.wrists=String(live);
        info.textContent=(!cal.aligned?'等待自然坐正 · ':now-cal.uprightAt<250?'已回正 · ':'')+(!worker&&!handDetector?'手部不可用 · 腕部 '+live:'五指追踪 '+hands.filter(Boolean).length+'/2'+(hands[0]?.pinch?' · 左捏合':'')+(hands[1]?.pinch?' · 右捏合':''))+(cal.depth?.close&&cal.depth.order?cal.depth.order>0?' · 右腕在前':' · 左腕在前':'')+(pose.hands.some(h=>h?.held)?' · 遮挡缓冲':'');
       }else if(!seen||now-seen>350){
        if(seen){
@@ -244,7 +255,7 @@ export async function person(cam){
    const x=e.detail;stress?.(x);lung.value=x.lung;received.value=x.received;charge.value=Math.min(1,Math.max(0,(x.B-.2)*9));
 
    window.dispatchEvent(new CustomEvent('lakepose',{detail:rig.anchors(cam)}));
-   if(mode==='soft'||mode==='live')paint();
+   if(mode==='soft'||mode==='live'||(mode==='solid'&&$('compareAir')))paint();
   });
   setupPulse((p,a)=>{if($('water'))window.dispatchEvent(new CustomEvent('lakepulse',{detail:p}));phase.value=p;power.value=a;window.dispatchEvent(new CustomEvent('lakeheart',{detail:a}))});
  }

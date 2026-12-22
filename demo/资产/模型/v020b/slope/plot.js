@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {BankState} from '../../v016/growth.js';
-import {lakeSurface as original} from '../water.js?rev=11';
+import {lakeSurface as original} from '../water.js?rev=13';
 import {planting} from './plants.js?rev=11';
 async function floats(name){
  const r=await fetch(new URL(name,import.meta.url));
@@ -9,7 +9,17 @@ async function floats(name){
 }
 const params=new URL(import.meta.url).searchParams;
 const glade=params.has("glade");
-const moss=glade&&params.get('moss')==='1'?await import('./root-moss.js?rev=2'):null;
+const version=glade?params.get('moss'):null;
+const dense=version==='11';
+const crown=dense?await import('./canopy.js?rev=4&crown=11'):version==='10'?await import('./canopy.js?rev=3&crown=10'):version==='9'?await import('./canopy.js?rev=1'):null;
+const flowers=(version==='8'||crown)?await import('./flowers.js?rev=2'):null;
+const bothBanks=version==='7'||Boolean(flowers);
+const grove=(version==='6'||bothBanks)?await import('./understory.js?rev=3'):null;
+const coast=grove||version==='5'?await import('./shore-moss.js?rev=2'):null;
+const moss=coast||version==='4'?await import('./branch-moss.js?rev=3'):
+ version==='3'?await import('./root-moss-03.js?rev=2'):
+ version==='2'?await import('./root-moss-02.js?rev=1'):
+ version==='1'?await import('./root-moss.js?rev=2'):null;
 const mist=glade||params.get("mist")==="1";
 const middle=mist||params.get('middle')==='1';
 const right=middle||params.get('right')==='1';
@@ -22,7 +32,7 @@ earth.wrapS=earth.wrapT=T.RepeatWrapping;
 
 // Cache only the colour rectangle. Neither pass writes depth, so the original
 // terrain, gravel and boulders still occlude the plot on every update.
-function rectangle(renderer,target,camera,rect,uniforms){
+function rectangle(renderer,target,camera,rect,uniforms,exclude=null){
  const [x,y,w,h]=rect;
  const cache=new T.FramebufferTexture(w,h);
  renderer.setRenderTarget(target);
@@ -31,7 +41,10 @@ function rectangle(renderer,target,camera,rect,uniforms){
  const restore=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   uniforms:{pic:{value:cache}},depthWrite:false,depthTest:false,
   vertexShader:'varying vec2 st; void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:'varying vec2 st;uniform sampler2D pic;void main(){gl_FragColor=texture2D(pic,st);}'
+  fragmentShader:`varying vec2 st;uniform sampler2D pic;void main(){
+    ${dense&&rect===crown.box?`if(gl_FragCoord.y<1210. || (gl_FragCoord.y<1256. && gl_FragCoord.x>1490. && gl_FragCoord.x<2010.))discard;`:''}
+    ${exclude?`if(gl_FragCoord.y>${exclude[1]}. && gl_FragCoord.x>${exclude[0]}. && gl_FragCoord.x<${exclude[0]+exclude[2]}.)discard;`:''}
+    gl_FragColor=texture2D(pic,st);}`
  }));
  restore.frustumCulled=false;
  const vp=new T.Vector4(),sc=new T.Vector4();
@@ -42,17 +55,32 @@ function rectangle(renderer,target,camera,rect,uniforms){
   renderer.render(restore,camera);
   if(scene){
    uniforms.cached.value=cache;uniforms.box.value.set(x,y,w,h);
-   renderer.setViewport(0,0,target.width,target.height);renderer.render(scene,camera);
+   renderer.setViewport(0,0,target.width,target.height);
+   if(uniforms.zoneMotion)uniforms.zoneMotion.draw(scene,camera,target.width);
+   else renderer.render(scene,camera);
   }
   renderer.setRenderTarget(null);renderer.setViewport(vp);renderer.setScissor(sc);renderer.setScissorTest(test);
  };
 }
-function createPlot(renderer,terrain,base,camera,mirror,mc){
+function createPlot(renderer,terrain,base,camera,mirror,mc,prime){
  const scene=new T.Scene(),state=new BankState();
  const uniforms={life:{value:0},clock:{value:0},wind:{value:0},cached:{value:null},box:{value:new T.Vector4()},soil:{value:earth}};
- if(moss)scene.add(moss.rootPatch(terrain.getObjectByName('Elder'),uniforms));
- const land=rectangle(renderer,base,camera,mist?[0,310,2944,596]:middle?[0,365,2944,541]:[700,428,right?2040:edge?806:714,455],uniforms);
- const water=rectangle(renderer,mirror,mc,middle?[0,160,2048,362]:[478,175,right?1430:edge?578:518,180],uniforms);
+ const motion=prime?.breeze;
+ if(motion)uniforms.zoneMotion=motion;
+ const tree=terrain.getObjectByName('Elder');
+ const extension=moss?.rootAndBranch?.(tree,uniforms,terrain,!coast);
+ const patch=extension?.root??moss?.rootPatch(tree,uniforms,terrain);
+ // Keep the two refresh windows disjoint even when the elder stops growing.
+ // Branch tips end at x=1988. The outer red fan can reach x=2023.
+ const upper=extension?.box.slice();
+ if(bothBanks)upper[2]=2010-upper[0];
+ const high=extension&&rectangle(renderer,base,camera,upper,uniforms);
+ if(extension)scene.add(extension.reflection);
+ if(patch)scene.add(patch);
+ coast?.shore(scene,uniforms,patch,!grove);
+ grove?.understory(scene,uniforms,patch,bothBanks,!flowers);
+ const land=rectangle(renderer,base,camera,coast?[0,310,2944,grove?900:720]:mist?[0,310,2944,596]:middle?[0,365,2944,541]:[700,428,right?2040:edge?806:714,455],uniforms,coast?upper:null);
+ const water=rectangle(renderer,mirror,mc,middle?[0,160,2048,crown?390:362]:[478,175,right?1430:edge?578:518,180],uniforms);
  for(const name of (mist?['Ground','Rocks','Gravel']:['Ground','Rocks'])){
   const source=terrain.getObjectByName(name);
   const material=new T.ShaderMaterial({uniforms,defines:{GRAVEL:name==='Gravel',ROCK:name==='Rocks',EDGE:edge,RIGHT_BANK:right,MIDDLE:middle,MIST:mist,GLADE:glade},
@@ -61,6 +89,7 @@ function createPlot(renderer,terrain,base,camera,mirror,mc){
     void main(){world=(modelMatrix*vec4(position,1.)).xyz;n=mat3(modelMatrix)*normal;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
    fragmentShader:`varying vec3 world,n;uniform float life;uniform vec4 box;uniform sampler2D cached,soil;
+   ${coast?.shader??''}
    #ifdef MIST
     uniform sampler2D contact;
     uniform float clock;
@@ -92,7 +121,14 @@ function createPlot(renderer,terrain,base,camera,mirror,mc){
      }
     #endif
     #ifdef MIDDLE
-     if(p.y> -3.8||p.y< -28.5||q.y<773.||world.y<-.3505)discard;
+     if(p.y> -3.8||world.y<-.3505)discard;
+     if(p.y< -28.5||q.y<773.){
+      ${coast?`
+       if(!shores || (q.x>978. && q.x<2100.))discard;
+       vec3 stone=texture2D(cached,(gl_FragCoord.xy-box.xy)/box.zw).rgb;
+       gl_FragColor=vec4(weather(stone,stone,q,world,max(0.,normalize(n).y),life),1.);
+       return;`:'discard;'}
+     }
      float apron=smoothstep(774.,881.,q.y)*(1.-smoothstep(24.,28.5,-p.y));
      // Keep the original glowing rock independent of the new shelf.
      apron*=smoothstep(.74,1.16,length((q-vec2(2060.,1068.))/vec2(166.,109.)));
@@ -185,6 +221,7 @@ function createPlot(renderer,terrain,base,camera,mirror,mc){
        vec3 understory=mix(baseSoil,tuft,mat*smoothstep(.14,.47,age)*.92);
        ground=mix(old,understory*(1.-.27*grip),moisture*apron*.93);
       #endif
+      ${coast?'ground=weather(ground,old,q,world,up,life);':''}
       gl_FragColor=vec4(mix(ground,haze(ground,world),.23*apron),1.);
      #else
       gl_FragColor=vec4(mix(ground,haze(ground,world),apron),1.);
@@ -209,19 +246,38 @@ function createPlot(renderer,terrain,base,camera,mirror,mc){
   uniforms.contact={value:tex};
  }
  scene.add(planting(rows,blades,uniforms,boundary,meadow?.bankLight,glade));
- let drawn=false,last=-1,rev,lastTime=-1;
+ flowers?.bloom(scene,rows,uniforms,patch,meadow.bankLight,!crown);
+ const foliage=crown?.canopy(terrain,uniforms,patch,scene,rectangle(renderer,base,camera,crown.box,uniforms),renderer,prime);
+ prime?.(scene);
+ let drawn=false,last=-1,rev,lastTime=-1,skipped=-1,paintedCut=-1;
  return (x,revision,empty)=>{
   state.step(x,revision);
   const active=!empty&&state.life>.02;
   if(!active&&!drawn)return;
-  if(middle&&active&&drawn&&revision===rev&&state.time===lastTime)return;
-  lastTime=state.time;
+  if(patch?.userData.dirty){lastTime=last=-1;patch.userData.dirty=false;}
+  if(motion&&paintedCut!==motion.pixel){paintedCut=motion.pixel;lastTime=last=-1;skipped=-1}
+  if(middle&&active&&drawn&&revision===rev&&state.time===lastTime&&!foliage?.pending)return;
+  // On 11 the leaf shadows cross the branch and distant bank caches.
+  // Refresh them together, including one final pass when breathing pauses.
+  if(dense&&active&&drawn&&rev===revision&&state.time>lastTime&&state.time-lastTime<(motion?.interval??.055)&&skipped!==state.time){
+   skipped=state.time;return;
+  }
+  skipped=-1;lastTime=state.time;
   uniforms.life.value=state.life;uniforms.wind.value=state.wind;uniforms.clock.value=state.time;
+  if(extension)extension.reflection.visible=false;
   land(active?scene:null);
+  const changed=extension?.update(active,high,dense);
+  const newLeaves=foliage?.update(active);
   if(active!==drawn||revision!==rev||state.time-last>=.2){
-   water(active?scene:null);last=state.time;
+   if(foliage)foliage.mirror.visible=foliage.visible;
+   water(active?scene:null);
+   if(foliage)foliage.mirror.visible=false;
+   last=state.time;
   }
   drawn=active;rev=revision;
+  const lower=coast?[0,906,2944,changed?350:grove?304:124]:changed;
+  if(dense&&newLeaves)return crown.box;
+  return newLeaves?[lower,crown.box]:lower;
  };
 }
 export function lakeSurface(renderer,scene,camera){

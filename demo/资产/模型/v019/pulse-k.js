@@ -18,7 +18,7 @@ class Sensor extends BioInput {
   this.packet=this.lastBlePacketAt;this.count++;
  }
 }
-export function setupPulse(draw){
+export function setupPulse(draw,report=null){
  const slider=$('tempo'),connect=$('connect'),toggle=$('pulse'),source=$('source');
  const retry=$('retry'),age=$('packetAge');
  const sim=new BioInput();
@@ -65,10 +65,14 @@ export function setupPulse(draw){
   valid=alive;
   const show=alive&&enabled;
   $('bpm').textContent=alive?input.rawBpm:'—';
-  if(show){
-   const state=input.update(dt);
-   draw(state.beatPhase,state.beatPulse);
-  }else if(lit)draw(-1,0);
+  const state=show||(report&&alive)?input.update(dt):null;
+  if(show)draw(state.beatPhase,state.beatPulse);
+  else if(lit)draw(-1,0);
+  if(report){
+   const kind=mock?'sim':busy?'pairing':!input.bleConnected?'lost':alive?'ble':
+    elapsed===null&&retry.hidden?'pending':'stale';
+   report(kind,alive?input.smoothBpm:null,alive?input.beatPhase:null);
+  }
   lit=show;
  }
  requestAnimationFrame(frame);

@@ -46,6 +46,12 @@ export function createBank(scene,camera){
   pos[idx]=p.z+a[2]*s;rgb[idx++]=a[5]/255;
  }
  function quad(a,b,c,d){v(a);v(b);v(c);v(c);v(b);v(d)}
+ // Only two adjacent cross sections are needed to emit all triangles.
+ const strips=Array.from({length:6},()=>new Float64Array(6));
+ function vertex(slot,x,y,z,r,g,b){
+  const a=strips[slot];a[0]=x;a[1]=y;a[2]=z;a[3]=r;a[4]=g;a[5]=b;
+  return a;
+ }
  function leaf(x,y,z,dx,dy,dz,w,arc,bright,young){
   let l,m,r;
   const inv=1/(Math.hypot(dx,dy)||1);
@@ -56,9 +62,10 @@ export function createBank(scene,camera){
    const a=width*dy*inv,b=width*dx*inv;
    const light=bright*(.24+.68*t+.13*fold);
    const red=(young?149:124)*light,green=(young?184:154)*light,blue=(young?77:83)*light;
-   const L=[u-a,h+b,d,red*.66,green*.71,blue*.78];
-   const M=[u,h,d+width*.42,red*1.25,green*1.2,blue*1.13];
-   const R=[u+a,h-b,d-width*.23,red*.89,green*.95,blue*.94];
+   const row=(j&1)*3;
+   const L=vertex(row,u-a,h+b,d,red*.66,green*.71,blue*.78);
+   const M=vertex(row+1,u,h,d+width*.42,red*1.25,green*1.2,blue*1.13);
+   const R=vertex(row+2,u+a,h-b,d-width*.23,red*.89,green*.95,blue*.94);
    if(j){quad(l,m,L,M);quad(m,r,M,R)}
    l=L;m=M;r=R;
   }
@@ -115,9 +122,7 @@ export function createBank(scene,camera){
  }));
  overlay.frustumCulled=false;layer.add(overlay);
  const background=new T.Color();
- return (renderer,x,empty,revision)=>{
-  state.step(x,revision);
-  if(empty)return;
+ function update(renderer){
   const {life,wind,time:t}=state;
   updatePlants(state);
   idx=0;origin=wood;
@@ -133,7 +138,9 @@ export function createBank(scene,camera){
      g.width*Math.sqrt(f),f*f*(Math.abs(g.bend)*.29+wind*g.h*.105),g.light,false);
   }
   geo.setDrawRange(0,idx/3);
-  for(const a of Object.values(geo.attributes))a.needsUpdate=true;
+  for(const a of Object.values(geo.attributes)){
+   a.clearUpdateRanges();a.addUpdateRange(0,idx);a.needsUpdate=true;
+  }
   renderer.getClearColor(background);
   const alpha=renderer.getClearAlpha();
   renderer.setRenderTarget(patch);
@@ -141,6 +148,11 @@ export function createBank(scene,camera){
   renderer.render(bank,camera);
   renderer.setRenderTarget(null);
   renderer.setClearColor(background,alpha);
+ }
+ return (renderer,x,empty,revision,clock)=>{
+  state.step(x,revision);
+  if(empty){clock?.invalidate();return}
+  if(!clock||clock.refresh(state.time,revision,clock.period))update(renderer);
   renderer.setViewport(1830,476,610,430);
   renderer.render(layer,camera);
   renderer.setViewport(0,0,2944,1648);
