@@ -71,7 +71,7 @@ export function setupPulse(draw,report=null){
   if(report){
    const kind=mock?'sim':busy?'pairing':!input.bleConnected?'lost':alive?'ble':
     elapsed===null&&retry.hidden?'pending':'stale';
-   report(kind,alive?input.smoothBpm:null,alive?input.beatPhase:null);
+   report(kind,alive?input.smoothBpm:null,alive?input.beatPhase:null,alive?input.rawBpm:null,mock?null:input.count);
   }
   lit=show;
  }

@@ -20,7 +20,7 @@ export class Climate{
   this.draw=follow(this.draw,x.phase==='in'?pulse:0,dt,.29,.79);
   this.give=follow(this.give,x.phase==='out'?pulse:0,dt,.44,1.23);
   this.drift+=dt*(.055+.36*this.draw-.134*this.give);
-  this.reserve=follow(this.reserve,1-Math.exp(-12*x.E),dt,1.55,30);
+  this.reserve=follow(this.reserve,(x.vitality??(1-Math.exp(-12*x.E))),dt,1.55,30);
   this.bank=ease(.01,.72,this.reserve);
   this.wood=ease(.19,.825,this.reserve);
   this.sky=ease(.36,.895,this.reserve);

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#091617">
+<link rel="icon" href="data:,">
+<title>林湖共息 · V023</title>
+<link rel="stylesheet" href="./资产/模型/v022/stage.css">
+<script type="importmap">{
+ "imports": {
+  "./资产/模型/v022/pulse.js": "./资产/模型/v023/pulse.js",
+  "./资产/模型/v018/submerged.js?rev=2": "./资产/模型/v018/submerged.js?rev=21",
+  "./资产/模型/v020f/spirit.js?rev=3": "./资产/模型/v020f/spirit.js?rev=21",
+  "./资产/模型/v020f/breeze.js": "./资产/模型/v020f/breeze.js?rev=2",
+  "./资产/模型/v020b/foreground/soil/material.js?rev=9": "./资产/模型/v020b/foreground/soil/material.js?rev=10",
+  "./资产/模型/v020c/air.js?rev=1": "./资产/模型/v021/air.js?rev=1",
+  "./资产/模型/v020b/water.js?rev=13": "./资产/模型/v020b/water.js?rev=21",
+  "./资产/模型/v020b/foreground/grass.js?rev=9": "./资产/模型/v020b/foreground/grass.js?rev=21",
+  "./资产/模型/v020b/slope/canopy.js?rev=4&crown=11": "./资产/模型/v020b/slope/canopy.js?rev=5&crown=11",
+  "./资产/模型/v019/water.js?rev=3": "./资产/模型/v020b/slope/plot.js?rev=29&glade=1&moss=11",
+  "./资产/模型/v019/person.js?rev=3": "./资产/模型/v019/person-l.js?rev=22",
+  "./资产/模型/v019/rig-e.js": "./资产/模型/v019/rig-j.js",
+  "./资产/模型/v019/spirit.js?rev=3": "./资产/模型/v021/spirit.js?rev=1",
+  "./资产/模型/v011/pulse.js": "./资产/模型/v023/pulse.js",
+  "./资产/模型/v016/bank.js?rev=2": "./资产/模型/v020a/bank.js?rev=21",
+  "three": "./资产/模型/v009/lib/three.module.js",
+  "./资产/模型/v020c/air.js?rev=2": "./资产/模型/v020c/air.js?rev=3",
+  "./资产/模型/v020d/divider.mjs?rev=2": "./资产/模型/v020d/divider.mjs?rev=3",
+  "./资产/模型/v020d/garden.js?rev=2": "./资产/模型/v020d/garden.js?rev=3",
+  "./资产/模型/v020e/wind.js?rev=1": "./资产/模型/v021/wind.js?rev=1",
+  "./资产/模型/v015/breath.js?rev=5": "./资产/模型/v023/input.js"
+ }
+}</script>
+<style>#timeline{position:relative}#lifeRead{margin-bottom:4px}@media(max-height:600px){#lifeRead{margin-bottom:0}}</style></head>
+<body data-heart="sim" data-stage="idle">
+<svg class="defs" aria-hidden="true" width="0" height="0"><defs>
+<symbol id="heartIcon" viewBox="0 0 24 24"><path d="M20.4 5.7a5.5 5.5 0 0 0-7.7 0l-.7.7-.7-.7a5.5 5.5 0 0 0-7.7 7.8l8.4 7.7 8.4-7.7a5.5 5.5 0 0 0 0-7.8Z"/><path d="M4 12h4l1.7-3.1 2.6 6.2 2-3.1H20"/></symbol>
+<symbol id="handIcon" viewBox="0 0 24 24"><path d="M7 12.5V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6.7a1.5 1.5 0 0 1 3 0V12 7a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-12.2 4.9L2.6 13a1.7 1.7 0 0 1 2.6-2.1L7 12.5Z"/></symbol>
+</defs></svg>
+<main data-edition="V023" aria-label="林湖共息交互场景">
+ <canvas aria-label="湖面与巨树"></canvas>
+ <canvas id="spirit" aria-label="环境反馈"></canvas>
+ <canvas id="actor" aria-label="静坐的人物"></canvas>
+ <canvas id="arms" aria-hidden="true"></canvas>
+ <canvas id="bones" width="1280" height="1056" hidden></canvas>
+ <canvas id="detail" width="760" height="412" hidden></canvas>
+</main>
+<div id="shade"></div>
+<div id="waiting" role="status"><b>林湖共息</b><span id="loadHint">正在载入湖岸与人物…</span><i></i></div>
+<header class="hud">
+ <h1><svg class="seal" viewBox="0 0 52 52" aria-hidden="true">
+  <path d="M5 29a21 21 0 1 1 42 0M6 34q10-6 20-2t20-1M10 39q8-4 16-1t16-1m-26 7q5-2 10-.5t9-.1"/>
+  <path d="m6 29 10-12 7 7 7-10 13 14M14 30l8-7 7 6"/><circle cx="22" cy="13" r="2" fill="currentColor" stroke="none"/>
+ </svg>林湖共息</h1>
+ <nav aria-label="设备与展示">
+  <div class="signals">
+   <button id="heartMenu" aria-label="心率设置与连接 HeartCast" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#heartIcon"/></svg><strong id="bpm">72</strong><small>BPM</small><em id="heartTag">模拟</em></button>
+   <span class="line"></span>
+   <button id="cameraMenu" aria-label="摄像头与手部追踪" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#handIcon"/></svg><span id="handTag">手部追踪</span><i id="handDot"></i></button>
+  </div>
+  <button class="square" id="settingsMenu" aria-label="演示设置" title="演示设置" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 12h12m4 0h2M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
+  <button class="square" id="full" aria-label="全屏" title="全屏 · F"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4"/></svg></button>
+ </nav>
+</header>
+<footer class="hud">
+ <div id="breathRead">
+  <svg id="dial" viewBox="0 0 52 52" aria-hidden="true">
+   <circle cx="26" cy="26" r="22"/><circle id="arc" cx="26" cy="26" r="22" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+   <circle id="lung" cx="26" cy="26" r="11"/>
+  </svg>
+  <div><small id="modeText">呼吸模拟</small><b id="phaseName">静坐待机</b></div>
+ </div>
+ <div class="transport">
+  <button id="autoPlay" aria-pressed="false" title="自动模拟呼吸 · A"><svg class="ic" viewBox="0 0 24 24"><path class="play" d="m7 4 12 8-12 8Z" fill="currentColor"/><path class="pause" d="M8 5v14M16 5v14" stroke-width="4"/></svg><span>自动呼吸</span></button>
+  <button id="hold" title="按住吸气，松开呼气"><svg class="ic" viewBox="0 0 24 24"><path d="M2 8h9a3 3 0 1 0-3-3m-6 7h17a3 3 0 1 0-3-3M4 16h8a3 3 0 1 1-3 3"/></svg><span>按住吸气</span><kbd>空格</kbd></button>
+  <span class="line"></span>
+  <button id="restart" class="square" aria-label="回到枯寂，重新体验" title="回到枯寂，保留设备连接"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2-5.7L3 9m0-6v6h6"/></svg></button>
+  <button id="clean" class="square" aria-label="隐藏界面" title="隐藏界面 · H"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15h10"/></svg></button>
+ </div>
+ <div id="timeline">
+  <div><span id="journey">渐缓至平稳</span><time id="timer">00:00 / 02:00</time></div>
+  <div class="track"><i id="elapsed"></i></div><output id="lifeRead" style="position:absolute;right:0;bottom:100%;font-size:13px;color:#d5e8df">生机 0%</output>
+ </div>
+</footer>
+<button id="exitView" aria-label="显示界面">显示界面 <kbd>Esc</kbd></button>
+<div id="notice" role="status" hidden></div>
+<dialog id="drawer" aria-labelledby="panelTitle">
+ <div class="bar"><h2 id="panelTitle">演示设置</h2><button id="closePanel" aria-label="关闭设置" class="square"><svg class="ic" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+ <div class="tabs" role="group" aria-label="设置类别">
+  <button data-page="heart">心率</button><button data-page="camera">手部追踪</button><button data-page="settings">演示</button>
+ </div>
+ <section id="heartPage" hidden>
+  <div class="source"><span id="source" role="status">模拟心率</span><small id="packetAge"></small></div>
+  <div class="number"><strong id="heartValue">72</strong> BPM</div>
+  <div class="pair"><button id="connect" class="primary">连接 HeartCast</button><button id="retry" hidden>重新连接</button></div>
+  <div id="mockControls">
+   <label for="tempo">模拟心率 <output id="mockValue">72 BPM</output></label>
+   <input type="range" id="tempo" min="45" max="150" value="72">
+  </div>
+  <h3>Apple Watch 接入</h3>
+  <ol><li>在手表和 iPhone 打开 HeartCast，在手表上点 Start。</li><li>在 Mac 的 Chrome 中点击「连接 HeartCast」，选择手机广播的设备。</li><li>出现实时 BPM 且收包计数持续增加后，即可演示。</li></ol>
+  <p id="bleHint">心率驱动体表波光与水纹。节拍按 BPM 估算，网页不会由此检测呼吸。</p>
+  <div class="pair"><button id="pulse" aria-pressed="true">波光已开</button><label for="sheen">体表光强</label><input id="sheen" type="range" min="0" max="150" value="75"></div>
+ </section>
+ <section id="cameraPage" hidden>
+  <div class="source"><span id="info" role="status">摄像头未开启</span></div>
+  <p id="handHelp" hidden></p>
+  <label for="cameraSource">选择摄像头</label>
+  <select id="cameraSource"><option value="">系统默认摄像头</option></select>
+  <div class="pair"><button id="start" class="primary">开启摄像头</button><button id="reset" hidden>重新居中</button></div>
+  <div id="diagnostics" hidden>
+   <label><input type="checkbox" id="previewOn"> 显示本机预览</label>
+   <label><input type="checkbox" id="inputOn"> 识别点</label>
+   <input type="checkbox" id="modelOn" hidden><input type="checkbox" id="zoomOn" hidden>
+  </div>
+  <aside id="monitor" hidden><canvas id="feed" width="640" height="480"></canvas><small id="confidence">等待识别</small></aside>
+  <h3>双手校准</h3>
+  <p>自然坐正，让头、双肩和双手同时入镜。双手先放在膝盖上，再缓慢抬起、张开或翻掌。若人物偏移，点击「重新居中」。</p>
+  <p>画面在本机处理，不录音、不上传。关闭面板后隐藏预览，手部追踪继续。切换浏览器标签页会关闭摄像头。</p>
+  <small id="tracking" hidden></small>
+ </section>
+ <section id="settingsPage" hidden>
+  <h3>渐进复苏</h3><span id="feedback"></span><p>根据最近 15 个有效心率样本的波动和近几次换气的节奏累积生机。心率起伏或呼吸急促时生长放慢，已长出的草木保留。呼吸来自网页模拟或手动操作。</p><h3>自动呼吸 · 网页模拟</h3>
+  <p>前两分钟由稍急逐渐放缓，之后持续循环。心率可用时，每轮呼吸逐渐对齐若干个估算心搏。按住空格可随时切换到手动吸气，松开呼气。</p>
+  <div id="scoreInfo"><span id="pace">等待开始</span><span id="match">尚未跟拍</span></div>
+  <div class="pair"><button id="finish">结束呼吸，保留生机</button><button id="once">演示一轮</button></div>
+  <h3>画面与节奏</h3>
+  <label for="rate">目标帧率<select id="rate"><option value="30">30 FPS</option><option value="60">60 FPS</option><option value="free">随屏幕刷新</option></select></label>
+  <div id="water"><label for="clarity">湖水透明度 <output id="percent">68%</output></label>
+  <input id="clarity" type="range" min="0" max="100" value="68">
+  <div class="pair switches"><button id="particles" aria-pressed="false">精气粒子</button><button id="wind" aria-pressed="true">风叶微尘</button><button id="weeds" aria-pressed="true">水草已开</button></div>
+  </div>
+  <p class="keys"><kbd>A</kbd> 自动 / 暂停　<kbd>H</kbd> 净屏　<kbd>F</kbd> 全屏　<kbd>Esc</kbd> 返回</p>
+  <button id="perfToggle" aria-pressed="false">性能记录</button>
+  <div id="metrics" hidden>
+   <output id="stats"></output><output id="passes"></output>
+   <button id="resetMetrics">重新采样</button><button id="saveMetrics">导出记录</button>
+   <div id="habitats"></div><output id="quota"></output>
+  </div>
+  <div class="links"><a href="lake-v022.html?rev=1" target="_blank" rel="noopener">V022 对照</a><a href="./资产/模型/v020b/foreground/credits.txt" target="_blank" rel="noopener">植被署名</a><small>V023</small></div>
+ </section>
+</dialog>
+<!-- Scene adapters maintained for the V015–V021 modules. No duplicate input simulation. -->
+<div hidden>
+ <span id="status"></span><input type="checkbox" id="auto">
+ <button id="pause"></button><button id="opening"></button><button id="compareAir"></button>
+ <button id="splitAir"></button><button id="rootZoom"></button><button id="palmView"></button>
+ <div id="guide"><span>V020g</span><span>V021</span><input id="crossfade" type="range" value="0"></div>
+ <span id="sample"></span><span id="storeName"></span><span id="flow"></span>
+ <meter id="shore"></meter><meter id="bodyLight"></meter><output id="shoreN"></output><output id="bodyN"></output>
+ <i id="progress"></i>
+</div>
+<script type="module" src="./资产/模型/v019/metrics-l.js?rev=21"></script>
+<script type="module" src="./资产/模型/v022/stage.js"></script>
+</body></html>

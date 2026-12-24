@@ -270,7 +270,7 @@ export async function lakeSurface(renderer,scene,camera,createPlot,tidal=false){
   if(revision!==rev){un.exh.value=-100;seen=-1;rev=revision}
   if(seen!==x.serial){if(x.phase==='out')un.exh.value=t;seen=x.serial}
   un.breath.value=x.lung;
-  un.energy.value=empty?0:1-Math.exp(-12*x.E);
+  un.energy.value=empty?0:(x.vitality??(1-Math.exp(-12*x.E)));
   const repaint=air?.update(x,revision,empty);
   frame?.end(0);
   window.dispatchEvent(new CustomEvent('lakebreath',{detail:x}));

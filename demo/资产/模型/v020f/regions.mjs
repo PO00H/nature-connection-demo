@@ -163,7 +163,7 @@ export class Field{
    const weight=zones[j].anchor[0]<1472?v[2]:v[3];
    // A local remnant responds slowly to the amount actually deposited.
    // A short intake does not make a plant return to bare ground.
-   const wet=1-Math.exp(-10*this.stored[j]/zones[j].capacity);
+   const wet=Math.min(x.vitality??1,1-Math.exp(-10*this.stored[j]/zones[j].capacity));
    this.memory[j]+=(wet-this.memory[j])*(wet>this.memory[j]?.00678:.000313);
    const focus=j===this.focus?1:0;
    const phase=.096*v[0]+.14*v[1]+.28*weight;
